@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.text.*?>
+
+<!-- ===== Client list ===== -->
+<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.mycompany.server.ConnectedClientsController"
+      stylesheets="@../Styles/clients.css" styleClass="clients-page" spacing="16">
+
+    <VBox spacing="4">
+        <Label styleClass="page-title" text="Connected Clients"/>
+        <Label styleClass="page-subtitle" text="Monitor and manage client connections to Wishly Server."/>
+    </VBox>
+
+    <!-- Stat cards -->
+    <HBox spacing="14">
+        <HBox styleClass="stat-card" spacing="12" alignment="CENTER_LEFT" HBox.hgrow="ALWAYS">
+            <Label styleClass="icon-box" text="☺"/>
+            <VBox spacing="1">
+                <Label styleClass="muted-small" text="Total Connected Clients"/>
+                <Label fx:id="totalCount" styleClass="stat-value" text="0"/>
+                <Label styleClass="stat-hint" text="All connected sessions"/>
+            </VBox>
+        </HBox>
+        <HBox styleClass="stat-card" spacing="12" alignment="CENTER_LEFT" HBox.hgrow="ALWAYS">
+            <Label styleClass="icon-box" text="∿"/>
+            <VBox spacing="1">
+                <Label styleClass="muted-small" text="Active Connections"/>
+                <Label fx:id="activeCount" styleClass="stat-value, stat-value-accent" text="0"/>
+                <Label styleClass="stat-hint" text="Connected sessions that are not Idle"/>
+            </VBox>
+        </HBox>
+    </HBox>
+
+    <!-- Sessions panel -->
+    <VBox styleClass="panel" spacing="12" VBox.vgrow="ALWAYS">
+        <HBox spacing="10" alignment="CENTER_LEFT">
+            <TextField fx:id="searchField" styleClass="search-field" promptText="⌕  Search clients..." prefWidth="260"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Button fx:id="refreshBtn" styleClass="btn-ghost" text="↻  Refresh" onAction="#onRefresh"/>
+        </HBox>
+
+        <StackPane VBox.vgrow="ALWAYS">
+            <VBox styleClass="table-box">
+                <GridPane styleClass="table-head">
+                    <columnConstraints>
+                        <ColumnConstraints percentWidth="13"/><ColumnConstraints percentWidth="19"/>
+                        <ColumnConstraints percentWidth="20"/><ColumnConstraints percentWidth="20"/>
+                        <ColumnConstraints percentWidth="12"/><ColumnConstraints percentWidth="16"/>
+                    </columnConstraints>
+                    <Label styleClass="head-label" text="Client ID"        GridPane.columnIndex="0"/>
+                    <Label styleClass="head-label" text="Username"         GridPane.columnIndex="1"/>
+                    <Label styleClass="head-label" text="IP Address"       GridPane.columnIndex="2"/>
+                    <Label styleClass="head-label" text="Connection Time"  GridPane.columnIndex="3"/>
+                    <Label styleClass="head-label" text="Status"           GridPane.columnIndex="4"/>
+                    <Label styleClass="head-label" text="Action"           GridPane.columnIndex="5"/>
+                </GridPane>
+                <!-- كل client بيتضاف هنا كـ ClientRow.fxml -->
+                <ScrollPane styleClass="rows-scroll" fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS">
+                    <VBox fx:id="rowsBox"/>
+                </ScrollPane>
+            </VBox>
+            <VBox fx:id="emptyState" styleClass="empty-state" alignment="CENTER" spacing="6" visible="true" mouseTransparent="true">
+                <Label styleClass="icon-box" text="☺"/>
+                <Label styleClass="empty-title" text="No clients connected"/>
+                <Label fx:id="emptyHint" styleClass="muted-small" text="Clients will appear here as soon as they connect."/>
+            </VBox>
+        </StackPane>
+
+        <Label fx:id="footerCount" styleClass="muted-small" text="0 of 0 clients"/>
+    </VBox>
+</VBox>

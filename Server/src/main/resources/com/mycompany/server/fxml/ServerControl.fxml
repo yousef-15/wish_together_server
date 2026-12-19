@@ -4,7 +4,7 @@
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.text.*?>
 
-<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" stylesheets="@../Styles/server-control.css" styleClass="page" spacing="18">
+<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.mycompany.server.ServerControlController" stylesheets="@../Styles/server-control.css" styleClass="page" spacing="18">
 
     <VBox spacing="4">
         <Label styleClass="page-title" text="Server Control"/>
@@ -21,8 +21,8 @@
                 <Label fx:id="stateText" styleClass="muted" text="Accepting client connections"/>
             </HBox>
             <HBox spacing="10">
-                <Button fx:id="startBtn" styleClass="btn-ghost" text="▷ Start Server" />
-                <Button fx:id="stopBtn" styleClass="btn-danger-soft" text="◻ Stop Server"/>
+                <Button fx:id="startBtn" styleClass="btn-ghost" text="▷ Start Server" onAction="#onStart"/>
+                <Button fx:id="stopBtn" styleClass="btn-danger-soft" text="◻ Stop Server" onAction="#onStop"/>
             </HBox>
         </VBox>
     </StackPane>
@@ -48,3 +48,4 @@
         </HBox>
     </HBox>
 </VBox>
+

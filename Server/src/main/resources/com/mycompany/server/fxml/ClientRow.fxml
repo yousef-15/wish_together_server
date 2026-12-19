@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<GridPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+          fx:controller="com.mycompany.server.ClientRowController" fx:id="root"
+          stylesheets="@../Styles/client-row.css"
+          styleClass="client-row" alignment="CENTER_LEFT">
+    <columnConstraints>
+        <ColumnConstraints percentWidth="13"/><ColumnConstraints percentWidth="19"/>
+        <ColumnConstraints percentWidth="20"/><ColumnConstraints percentWidth="20"/>
+        <ColumnConstraints percentWidth="12"/><ColumnConstraints percentWidth="16"/>
+    </columnConstraints>
+
+    <Label  fx:id="idLabel"     styleClass="row-id"   text="CL-001"          GridPane.columnIndex="0"/>
+    <Label  fx:id="nameLabel"   styleClass="row-name" text="alex.morgan"     GridPane.columnIndex="1"/>
+    <Label  fx:id="ipLabel"     styleClass="row-ip"   text="192.168.1.121"   GridPane.columnIndex="2"/>
+    <Label  fx:id="timeLabel"   styleClass="row-time" text="Dec 19  14:16:58" GridPane.columnIndex="3"/>
+    <Label  fx:id="statusLabel" styleClass="row-badge, row-badge-active" text="● Active" GridPane.columnIndex="4"/>
+    <Button fx:id="disconnectBtn" styleClass="row-disconnect" text="⇥  Disconnect" onAction="#onDisconnect" GridPane.columnIndex="5"/>
+</GridPane>
