@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.text.*?>
+
+<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" stylesheets="@../Styles/server-control.css" styleClass="page" spacing="18">
+
+    <VBox spacing="4">
+        <Label styleClass="page-title" text="Server Control"/>
+        <Label styleClass="page-subtitle" text="Monitor server health and manage the server lifecycle."/>
+    </VBox>
+
+    <!-- Hero card -->
+    <StackPane styleClass="hero-card">
+        <VBox spacing="10" StackPane.alignment="CENTER_LEFT">
+            <Label styleClass="eyebrow" text="▤ SERVER INSTANCE"/>
+            <Label styleClass="hero-title" text="Wishly Server"/>
+            <HBox spacing="10" alignment="CENTER_LEFT">
+                <Label fx:id="stateBadge" styleClass="badge, badge-running" text="● Running"/>
+                <Label fx:id="stateText" styleClass="muted" text="Accepting client connections"/>
+            </HBox>
+            <HBox spacing="10">
+                <Button fx:id="startBtn" styleClass="btn-ghost" text="▷ Start Server" />
+                <Button fx:id="stopBtn" styleClass="btn-danger-soft" text="◻ Stop Server"/>
+            </HBox>
+        </VBox>
+    </StackPane>
+
+    <Label styleClass="section-title" text="Server Details"/>
+
+    <HBox spacing="16">
+        <HBox styleClass="detail-card" spacing="12" alignment="CENTER_LEFT" HBox.hgrow="ALWAYS">
+            <Label styleClass="icon-box" text="⌘"/>
+            <VBox spacing="2">
+                <Label styleClass="muted-small" text="IP Address"/>
+                <Label fx:id="ipLabel" styleClass="mono-value" text="192.168.1.100"/>
+                <Label styleClass="muted-small" text="Server bind address"/>
+            </VBox>
+        </HBox>
+        <HBox styleClass="detail-card" spacing="12" alignment="CENTER_LEFT" HBox.hgrow="ALWAYS">
+            <Label styleClass="icon-box" text="⚲"/>
+            <VBox spacing="2">
+                <Label styleClass="muted-small" text="Port Number"/>
+                <Label fx:id="portLabel" styleClass="mono-value" text="8080"/>
+                <Label styleClass="muted-small" text="TCP listener port"/>
+            </VBox>
+        </HBox>
+    </HBox>
+</VBox>
