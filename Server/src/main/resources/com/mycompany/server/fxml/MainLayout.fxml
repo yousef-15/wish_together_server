@@ -7,6 +7,7 @@
 
 
 <StackPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="com.mycompany.server.MainLayoutController"
            stylesheets="@../Styles/main.css"
            styleClass="app-root">
 
@@ -24,11 +25,11 @@
             <VBox styleClass="sidebar" prefWidth="210" minWidth="210">
                 <Label styleClass="sidebar-section" text="ADMINISTRATION"/>
                 <ToggleButton fx:id="navServerControl" styleClass="nav-item" text="▦   Server Control"
-                              maxWidth="Infinity" selected="true" >
+                              maxWidth="Infinity" selected="true" onAction="#showServerControl">
                     <toggleGroup><ToggleGroup fx:id="navGroup"/></toggleGroup>
                 </ToggleButton>
                 <ToggleButton fx:id="navClients" styleClass="nav-item" text="☺   Connected Clients"
-                              maxWidth="Infinity" toggleGroup="$navGroup" />
+                              maxWidth="Infinity" toggleGroup="$navGroup" onAction="#showClients"/>
 
                 <Region VBox.vgrow="ALWAYS"/>
 
@@ -64,7 +65,7 @@
     <HBox alignment="TOP_LEFT">
         <Label styleClass="dialog-icon" text="⚠"/>
         <Region HBox.hgrow="ALWAYS"/>
-        <Button styleClass="dialog-close" text="×" />
+        <Button styleClass="dialog-close" text="×" onAction="#closeModal"/>
     </HBox>
     <Label styleClass="dialog-title" text="Disconnect client?"/>
     <TextFlow styleClass="dialog-text">
@@ -74,8 +75,8 @@
         <Text styleClass="dialog-text-body" text="."/>
     </TextFlow>
     <HBox spacing="8" alignment="CENTER_RIGHT">
-        <Button styleClass="btn-ghost" text="Cancel" />
-        <Button styleClass="btn-danger-soft" text="Disconnect" />
+        <Button styleClass="btn-ghost" text="Cancel" onAction="#closeModal"/>
+        <Button styleClass="btn-danger-soft" text="Disconnect" onAction="#onConfirm"/>
     </HBox>
 </VBox>
 
@@ -83,7 +84,7 @@
     <HBox alignment="TOP_LEFT">
         <Label styleClass="dialog-icon" text="⚠"/>
         <Region HBox.hgrow="ALWAYS"/>
-        <Button styleClass="dialog-close" text="×" />
+        <Button styleClass="dialog-close" text="×" onAction="#closeModal"/>
     </HBox>
     <Label styleClass="dialog-title" text="Stop server?"/>
     <TextFlow styleClass="dialog-text">
@@ -92,8 +93,8 @@
         <Text styleClass="dialog-text-body" text="."/>
     </TextFlow>
     <HBox spacing="8" alignment="CENTER_RIGHT">
-        <Button styleClass="btn-ghost" text="Cancel" />
-        <Button styleClass="btn-danger-soft" text="Stop Server" />
+        <Button styleClass="btn-ghost" text="Cancel" onAction="#closeModal"/>
+        <Button styleClass="btn-danger-soft" text="Stop Server" onAction="#onConfirm"/>
     </HBox>
 </VBox>
 </StackPane>
