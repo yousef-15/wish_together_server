@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.text.*?>
+
+
+<StackPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+           stylesheets="@../Styles/main.css"
+           styleClass="app-root">
+
+    <BorderPane>
+        <top>
+            <HBox styleClass="top-bar" alignment="CENTER_LEFT" spacing="10">
+                <Label styleClass="logo-box" text="▤"/>
+                <Label styleClass="app-title" text="Wishly Server Management"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Label fx:id="serverStatusPill" styleClass="status-pill, pill-running" text="● Server Running"/>
+            </HBox>
+        </top>
+
+        <left>
+            <VBox styleClass="sidebar" prefWidth="210" minWidth="210">
+                <Label styleClass="sidebar-section" text="ADMINISTRATION"/>
+                <ToggleButton fx:id="navServerControl" styleClass="nav-item" text="▦   Server Control"
+                              maxWidth="Infinity" selected="true" >
+                    <toggleGroup><ToggleGroup fx:id="navGroup"/></toggleGroup>
+                </ToggleButton>
+                <ToggleButton fx:id="navClients" styleClass="nav-item" text="☺   Connected Clients"
+                              maxWidth="Infinity" toggleGroup="$navGroup" />
+
+                <Region VBox.vgrow="ALWAYS"/>
+
+                <HBox styleClass="console-card" alignment="CENTER_LEFT" spacing="10">
+                    <Label styleClass="icon-box" text="⌨"/>
+                    <VBox>
+                        <Label styleClass="console-title" text="Server Console"/>
+                        <Label styleClass="muted-small" text="Simulation mode"/>
+                    </VBox>
+                </HBox>
+            </VBox>
+        </left>
+
+       
+        <center>
+            <StackPane fx:id="contentHost" styleClass="content-host"/>
+        </center>
+
+        
+        <bottom>
+            <HBox styleClass="status-bar" alignment="CENTER_LEFT">
+                <Label fx:id="statusBarServer" styleClass="status-text" text="● Server online · 192.168.1.100:8080"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Label fx:id="statusBarClients" styleClass="status-text" text="☺ 6 connected clients"/>
+            </HBox>
+        </bottom>
+    </BorderPane>
+
+    
+    <StackPane fx:id="modalLayer" styleClass="modal-overlay" visible="false" managed="false">
+
+<VBox fx:id="disconnectDialog" styleClass="dialog" spacing="12" maxWidth="360" maxHeight="-Infinity" prefWidth="360" visible="false" managed="false">
+    <HBox alignment="TOP_LEFT">
+        <Label styleClass="dialog-icon" text="⚠"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button styleClass="dialog-close" text="×" />
+    </HBox>
+    <Label styleClass="dialog-title" text="Disconnect client?"/>
+    <TextFlow styleClass="dialog-text">
+        <Text fx:id="clientName" styleClass="dialog-text-strong" text="alex.morgan (CL-001)"/>
+        <Text styleClass="dialog-text-body" text=" will be disconnected from "/>
+        <Text styleClass="dialog-text-accent" text="Wishly Server"/>
+        <Text styleClass="dialog-text-body" text="."/>
+    </TextFlow>
+    <HBox spacing="8" alignment="CENTER_RIGHT">
+        <Button styleClass="btn-ghost" text="Cancel" />
+        <Button styleClass="btn-danger-soft" text="Disconnect" />
+    </HBox>
+</VBox>
+
+<VBox fx:id="stopDialog" styleClass="dialog" spacing="12" maxWidth="360" maxHeight="-Infinity" prefWidth="360" visible="false" managed="false">
+    <HBox alignment="TOP_LEFT">
+        <Label styleClass="dialog-icon" text="⚠"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button styleClass="dialog-close" text="×" />
+    </HBox>
+    <Label styleClass="dialog-title" text="Stop server?"/>
+    <TextFlow styleClass="dialog-text">
+        <Text styleClass="dialog-text-body" text="Wishly Server will stop accepting connections. This will disconnect "/>
+        <Text fx:id="clientCount" styleClass="dialog-text-accent" text="6 connected clients"/>
+        <Text styleClass="dialog-text-body" text="."/>
+    </TextFlow>
+    <HBox spacing="8" alignment="CENTER_RIGHT">
+        <Button styleClass="btn-ghost" text="Cancel" />
+        <Button styleClass="btn-danger-soft" text="Stop Server" />
+    </HBox>
+</VBox>
+</StackPane>
+</StackPane>
