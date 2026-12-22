@@ -35,12 +35,12 @@ public class MainLayoutController {
     public static MainLayoutController get() { return instance; }
 
     @FXML private Label serverStatusPill, statusBarServer, statusBarClients;
-    @FXML private ToggleButton navServerControl, navClients;
+    @FXML private ToggleButton navServerControl, navClients, navProducts;
     @FXML private StackPane contentHost, modalLayer;
     @FXML private VBox disconnectDialog, stopDialog;
     @FXML private Text clientName, clientCount;
 
-    private Node serverControlPage, connectedClientsPage;
+    private Node serverControlPage, connectedClientsPage, productsPage;
     private Runnable pendingConfirm;
     
     
@@ -69,6 +69,7 @@ public class MainLayoutController {
         try {
             serverControlPage     = App.loader("ServerControl").load();
             connectedClientsPage  = App.loader("ConnectedClients").load();
+            productsPage          = App.loader("Products").load();
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
@@ -92,6 +93,23 @@ public class MainLayoutController {
     public void showClients() {
         contentHost.getChildren().setAll(connectedClientsPage);
         navClients.setSelected(true);
+    }
+
+    @FXML
+    public void showProducts() {
+        contentHost.getChildren().setAll(productsPage);
+        navProducts.setSelected(true);
+    }
+
+    public void showAddProduct() {
+        try {
+            // بيتحمل من جديد كل مرة عشان الفورم تبقى فاضية
+            Node page = App.loader("AddProduct").load();
+            contentHost.getChildren().setAll(page);
+            navProducts.setSelected(true);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
     }
 
     /* ================= Dialogs ================= */

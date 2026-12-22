@@ -1,0 +1,19 @@
+.products-page { -fx-background-color: #0b0e14; -fx-padding: 22 24 22 24; -fx-font-family: "Segoe UI"; }
+.page-heading { -fx-text-fill: white; -fx-font-size: 28px; -fx-font-weight: bold; }
+.page-subtitle { -fx-text-fill: #9db4d6; -fx-font-size: 13px; }
+.primary-btn { -fx-background-color: #3ee0b5; -fx-text-fill: #0b0e14; -fx-font-weight: bold;
+    -fx-background-radius: 8; -fx-padding: 10 18 10 18; -fx-cursor: hand; }
+.primary-btn:hover { -fx-background-color: #62ebc7; }
+.products-scroll, .products-scroll > .viewport { -fx-background: transparent; -fx-background-color: transparent; }
+.product-card { -fx-background-color: #151c27; -fx-background-radius: 10; -fx-border-color: #232d3b;
+    -fx-border-radius: 10; -fx-padding: 12; -fx-pref-width: 234; -fx-max-width: 234; }
+.image-frame { -fx-background-color: #0e131b; -fx-background-radius: 8; -fx-min-height: 150; }
+.product-name { -fx-text-fill: white; -fx-font-size: 15px; -fx-font-weight: bold; }
+.category-pill { -fx-text-fill: #3ee0b5; -fx-background-color: #14302d; -fx-background-radius: 20;
+    -fx-padding: 3 10 3 10; -fx-font-size: 11px; }
+.product-price { -fx-text-fill: white; -fx-font-family: "Consolas"; -fx-font-size: 18px; -fx-font-weight: bold; }
+.delete-btn { -fx-background-color: #2a1a24; -fx-border-color: #6e2f42; -fx-text-fill: #ff95a5;
+    -fx-background-radius: 8; -fx-border-radius: 8; -fx-font-weight: bold; -fx-cursor: hand; }
+.delete-btn:hover { -fx-background-color: #3d202d; }
+.empty-box { -fx-background-color: #10151e; -fx-background-radius: 10; -fx-border-color: #232d3b; -fx-border-radius: 10; }
+.empty-title { -fx-text-fill: white; -fx-font-size: 15px; -fx-font-weight: bold; }

@@ -18,17 +18,17 @@ public class ConnectedClientsController {
 
     @FXML
     public void initialize() {
-        // أي صف يتضاف أو يتشال: حدّث العدادات
+        
         rowsBox.getChildren().addListener((ListChangeListener<Node>) c -> updateStats());
         MainLayoutController.running.addListener((o, was, on) -> updateStats());
         updateStats();
     }
 
-    /** زرار Refresh */
+    
     @FXML
     private void onRefresh() {
         updateStats();
-        // TODO: اطلبي القائمة من السيرفر
+         
     }
 
     private void updateStats() {
