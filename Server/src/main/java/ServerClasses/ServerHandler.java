@@ -51,6 +51,7 @@ public class ServerHandler {
                         Socket clientSocket = serverSocket.accept();
 
                         System.out.println("Client connected!");
+                        System.out.println("Client connected: " + clientSocket.getRemoteSocketAddress());
 
                         ClientHandler handler =
                                 new ClientHandler(clientSocket);

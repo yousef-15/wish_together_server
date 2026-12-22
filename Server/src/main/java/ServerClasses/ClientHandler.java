@@ -96,7 +96,6 @@ public class ClientHandler implements Runnable {
             }
 
         } catch (IOException | ClassNotFoundException ex) {
-
             System.out.println("Client disconnected.");
 
         } finally {
