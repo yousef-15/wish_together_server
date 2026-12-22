@@ -41,7 +41,7 @@ public class App extends Application {
 
         if (url == null) {
             throw new IllegalStateException(
-                    "مش لاقي " + fxml + ".fxml داخل فولدر FXML"
+                    "there is no" + fxml + ".fxml inside FXML folder"
             );
         }
 

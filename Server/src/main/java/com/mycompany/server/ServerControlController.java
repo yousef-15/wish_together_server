@@ -4,7 +4,6 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 
-/** صفحة Server Control: Start / Stop والحالة */
 public class ServerControlController {
 
     @FXML private Label stateBadge, stateText, ipLabel, portLabel;
@@ -12,24 +11,26 @@ public class ServerControlController {
 
     @FXML
     public void initialize() {
+        MainLayoutController main = MainLayoutController.get();
+
+        setAddress(main.getServerIP(), main.getServerPort());
+
         apply(MainLayoutController.running.get());
-        // أي تغيير في حالة السيرفر (من أي مكان) يتعكس هنا لوحده
-        MainLayoutController.running.addListener((o, was, on) -> apply(on));
+
+        MainLayoutController.running.addListener(
+            (o, was, on) -> apply(on)
+        );
     }
 
-    /** زرار Start Server */
     @FXML
     private void onStart() {
-        MainLayoutController.running.set(true);
-        // TODO: شغّلي السيرفر الحقيقي هنا
+        MainLayoutController.get().startServer();
     }
 
-    /** زرار Stop Server: بيفتح dialog التأكيد الأول */
     @FXML
     private void onStop() {
         MainLayoutController.get().askStop(() -> {
-            MainLayoutController.running.set(false);
-            // TODO: وقفي السيرفر الحقيقي هنا
+            MainLayoutController.get().stopServer();
         });
     }
 

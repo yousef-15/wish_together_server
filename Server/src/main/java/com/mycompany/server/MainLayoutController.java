@@ -12,17 +12,25 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.text.Text;
 
+import ServerClasses.ServerHandler;
+import java.net.InetAddress;
+import java.net.UnknownHostException;
+
 import java.io.IOException;
  
 public class MainLayoutController {
 
     
-    public static final BooleanProperty running = new SimpleBooleanProperty(true);
+    public static final BooleanProperty running = new SimpleBooleanProperty(false);
      
     public static final IntegerProperty clients = new SimpleIntegerProperty(0);
+    
+    private static final int SERVER_PORT = 5005;
 
-    private static final String ADDRESS = "192.168.1.100:8080";
+    private ServerHandler serverHandler;
 
+    private String serverIP;
+    
     private static MainLayoutController instance;
     public static MainLayoutController get() { return instance; }
 
@@ -34,10 +42,30 @@ public class MainLayoutController {
 
     private Node serverControlPage, connectedClientsPage;
     private Runnable pendingConfirm;
+    
+    
+    private String getLocalIPAddress() {
+        try {
+            return InetAddress.getLocalHost().getHostAddress();
+        } catch (UnknownHostException e) {
+            return "Unknown";
+        }
+    }
+    
+    public void startServer() {
+        serverHandler.startServer();
+    }
+
+    public void stopServer() {
+        serverHandler.stopServer();
+    }
+    
 
     @FXML
     public void initialize() {
         instance = this;
+        serverHandler = new ServerHandler(SERVER_PORT);
+        serverIP = getLocalIPAddress();
         try {
             serverControlPage     = App.loader("ServerControl").load();
             connectedClientsPage  = App.loader("ConnectedClients").load();
@@ -50,15 +78,14 @@ public class MainLayoutController {
         updateShell(running.get());
         updateClientsLabel(clients.get());
 
-        showServerControl();            // الصفحة الافتراضية
+        showServerControl();            
     }
 
-    /* ================= Navigation (أزرار الـ sidebar) ================= */
 
     @FXML
     public void showServerControl() {
         contentHost.getChildren().setAll(serverControlPage);
-        navServerControl.setSelected(true);     // الزرار يفضل متحدد حتى لو اتداس تاني
+        navServerControl.setSelected(true); 
     }
 
     @FXML
@@ -69,13 +96,11 @@ public class MainLayoutController {
 
     /* ================= Dialogs ================= */
 
-    /** بيتنادى من ServerControl لما تدوسي Stop Server */
     public void askStop(Runnable onConfirm) {
         clientCount.setText(clients.get() + " connected clients");
         openModal(stopDialog, onConfirm);
     }
 
-    /** بيتنادى من ClientRow لما تدوسي Disconnect */
     public void askDisconnect(String who, Runnable onConfirm) {
         clientName.setText(who);
         openModal(disconnectDialog, onConfirm);
@@ -111,12 +136,30 @@ public class MainLayoutController {
 
     private void updateShell(boolean on) {
         serverStatusPill.setText(on ? "● Server Running" : "● Server Stopped");
-        serverStatusPill.getStyleClass().removeAll("pill-running", "pill-stopped");
-        serverStatusPill.getStyleClass().add(on ? "pill-running" : "pill-stopped");
-        statusBarServer.setText((on ? "● Server online" : "● Server offline") + " · " + ADDRESS);
+
+        serverStatusPill.getStyleClass().removeAll(
+            "pill-running", "pill-stopped"
+        );
+
+        serverStatusPill.getStyleClass().add(
+            on ? "pill-running" : "pill-stopped"
+        );
+
+        statusBarServer.setText(
+            (on ? "● Server online" : "● Server offline")
+            + " · " + serverIP + ":" + SERVER_PORT
+        );
     }
 
     private void updateClientsLabel(int n) {
         statusBarClients.setText("☺ " + n + " connected clients");
+    }
+    
+    public String getServerIP() {
+        return serverIP;
+    }
+
+    public int getServerPort() {
+        return SERVER_PORT;
     }
 }
