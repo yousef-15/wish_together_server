@@ -1,7 +1,7 @@
  
 
 .client-row {
-    -fx-padding: 11 14 11 14;                                   /* نفس padding الـ .table-head */
+    -fx-padding: 11 14 11 14;                                   
     -fx-background-color: transparent;
     -fx-border-color: transparent transparent #1c2733 transparent;
     -fx-cursor: hand;

@@ -45,6 +45,6 @@ public class ConnectedClientsController {
                 ? "Clients will appear here as soon as they connect."
                 : "Start the server to accept client connections.");
 
-        MainLayoutController.clients.set(total);    // يحدّث الـ status bar و dialog الـ Stop
+        MainLayoutController.clients.set(total);    
     }
 }

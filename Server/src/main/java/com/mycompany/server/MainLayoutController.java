@@ -40,7 +40,7 @@ public class MainLayoutController {
     @FXML private VBox disconnectDialog, stopDialog;
     @FXML private Text clientName, clientCount;
 
-    private Node serverControlPage, connectedClientsPage, productsPage;
+    private Node serverControlPage, connectedClientsPage;
     private Runnable pendingConfirm;
     
     
@@ -69,7 +69,6 @@ public class MainLayoutController {
         try {
             serverControlPage     = App.loader("ServerControl").load();
             connectedClientsPage  = App.loader("ConnectedClients").load();
-            productsPage          = App.loader("Products").load();
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
@@ -97,13 +96,19 @@ public class MainLayoutController {
 
     @FXML
     public void showProducts() {
-        contentHost.getChildren().setAll(productsPage);
-        navProducts.setSelected(true);
+        try {
+            // loaded again every time, so it reads fresh data from the database
+            Node page = App.loader("Products").load();
+            contentHost.getChildren().setAll(page);
+            navProducts.setSelected(true);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
     }
 
     public void showAddProduct() {
         try {
-            // بيتحمل من جديد كل مرة عشان الفورم تبقى فاضية
+            
             Node page = App.loader("AddProduct").load();
             contentHost.getChildren().setAll(page);
             navProducts.setSelected(true);

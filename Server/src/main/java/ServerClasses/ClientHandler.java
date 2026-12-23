@@ -1,25 +1,31 @@
-
 package ServerClasses;
 
 import sharedClasses.Request;
 import sharedClasses.Response;
 import sharedClasses.RegisterRequest;
+import sharedClasses.LoginRequest;
 import sharedClasses.User;
 
 import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.net.Socket;
-import sharedClasses.LoginRequest;
+import java.sql.SQLException;
 
 public class ClientHandler implements Runnable {
 
     private final Socket clientSocket;
     private final UserServices userService;
+    private final ProductService productService;
+    private final WishlistService wishlistService;
+
+    private String loggedInEmail;
 
     public ClientHandler(Socket clientSocket) {
         this.clientSocket = clientSocket;
         this.userService = new UserServices();
+        this.productService = new ProductService();
+        this.wishlistService = new WishlistService();
     }
 
     @Override
@@ -27,7 +33,6 @@ public class ClientHandler implements Runnable {
 
         try {
 
-            // Create output stream first
             ObjectOutputStream out =
                     new ObjectOutputStream(clientSocket.getOutputStream());
             out.flush();
@@ -37,7 +42,6 @@ public class ClientHandler implements Runnable {
 
             while (true) {
 
-                // Receive request
                 Object received = in.readObject();
 
                 if (!(received instanceof Request)) {
@@ -70,7 +74,9 @@ public class ClientHandler implements Runnable {
                         out.flush();
 
                         break;
+
                     case "Login":
+
                         if (!(request.getData() instanceof LoginRequest)) {
                             out.writeObject(new Response("INVALID_REQUEST", null));
                             out.flush();
@@ -79,7 +85,77 @@ public class ClientHandler implements Runnable {
                         LoginRequest loginRequest = (LoginRequest) request.getData();
                         User loginUser = loginRequest.getUser();
                         Response loginResponse = userService.login(loginUser);
+
+                        if ("LOGIN_SUCCESS".equals(loginResponse.getStatus())) {
+                            loggedInEmail = loginUser.getEmail();
+                        }
+
                         out.writeObject(loginResponse);
+                        out.flush();
+                        break;
+
+                    case "GetProducts":
+
+                        try {
+                            out.writeObject(new Response("SUCCESS",
+                                    productService.getProducts()));
+                        } catch (SQLException ex) {
+                            ex.printStackTrace();
+                            out.writeObject(new Response("DATABASE_ERROR", null));
+                        }
+                        out.flush();
+                        break;
+
+                    case "GetWishlist":
+
+                        try {
+                            out.writeObject(new Response("SUCCESS",
+                                    wishlistService.getWishlist(loggedInEmail)));
+                        } catch (SQLException ex) {
+                            ex.printStackTrace();
+                            out.writeObject(new Response("DATABASE_ERROR", null));
+                        }
+                        out.flush();
+                        break;
+
+                    case "AddToWishlist":
+
+                        if (!(request.getData() instanceof Integer)) {
+                            out.writeObject(new Response("INVALID_REQUEST", null));
+                            out.flush();
+                            break;
+                        }
+
+                        try {
+                            int productId = (Integer) request.getData();
+                            boolean added = wishlistService.addToWishlist(
+                                    loggedInEmail, productId);
+                            out.writeObject(new Response(
+                                    added ? "SUCCESS" : "ALREADY_EXISTS", null));
+                        } catch (SQLException ex) {
+                            ex.printStackTrace();
+                            out.writeObject(new Response("DATABASE_ERROR", null));
+                        }
+                        out.flush();
+                        break;
+
+                    case "RemoveFromWishlist":
+
+                        if (!(request.getData() instanceof Integer)) {
+                            out.writeObject(new Response("INVALID_REQUEST", null));
+                            out.flush();
+                            break;
+                        }
+
+                        try {
+                            boolean removed = wishlistService.removeFromWishlist(
+                                    loggedInEmail, (Integer) request.getData());
+                            out.writeObject(new Response(
+                                    removed ? "SUCCESS" : "CANNOT_REMOVE", null));
+                        } catch (SQLException ex) {
+                            ex.printStackTrace();
+                            out.writeObject(new Response("DATABASE_ERROR", null));
+                        }
                         out.flush();
                         break;
 

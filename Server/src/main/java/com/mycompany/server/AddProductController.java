@@ -1,25 +1,35 @@
 package com.mycompany.server;
 
+import ServerClasses.ProductService;
 import java.io.File;
+import java.sql.SQLException;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.stage.FileChooser;
+import sharedClasses.Category;
+import sharedClasses.Product;
 
 public class AddProductController {
 
     @FXML private TextField nameField, priceField;
     @FXML private TextArea descriptionArea;
-    @FXML private ComboBox<Product.Category> categoryBox;
+    @FXML private ComboBox<Category> categoryBox;
     @FXML private ImageView preview;
     @FXML private Label fileLabel, errorLabel;
 
+    private final ProductService service = new ProductService();
     private String imagePath;
 
     @FXML
     public void initialize() {
-        categoryBox.getItems().setAll(Product.Category.values());
+        try {
+            categoryBox.getItems().setAll(service.getCategories());
+        } catch (SQLException e) {
+            e.printStackTrace();
+            errorLabel.setText("Could not load categories: " + e.getMessage());
+        }
     }
 
     @FXML
@@ -40,7 +50,7 @@ public class AddProductController {
     private void onSave() {
         String name = nameField.getText().trim();
         String description = descriptionArea.getText().trim();
-        Product.Category category = categoryBox.getValue();
+        Category category = categoryBox.getValue();
 
         if (name.isEmpty() || description.isEmpty() || category == null || imagePath == null) {
             errorLabel.setText("Fill in all fields and choose an image.");
@@ -58,9 +68,14 @@ public class AddProductController {
             return;
         }
 
-        // category.getId() gives 1, 2 or 3 when you send it to the server / database
-        Product.ALL.add(new Product(name, description, price, category, imagePath));
-        MainLayoutController.get().showProducts();
+        try {
+            // id = 0 here, the database generates the real one
+            service.addProduct(new Product(0, name, description, price, imagePath, category.getId(), category.getName()));
+            MainLayoutController.get().showProducts();
+        } catch (SQLException e) {
+            e.printStackTrace();
+            errorLabel.setText("Could not save: " + e.getMessage());
+        }
     }
 
     @FXML
