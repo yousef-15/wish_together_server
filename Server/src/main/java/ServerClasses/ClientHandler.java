@@ -17,6 +17,11 @@ public class ClientHandler implements Runnable {
     private final Socket clientSocket;
     private final UserServices userService;
 
+    private final ProfileServices profileService = new ProfileServices();
+
+    // Set only after a successful login on this connection
+    private int loggedInUserId = 0;
+
     public ClientHandler(Socket clientSocket) {
         this.clientSocket = clientSocket;
         this.userService = new UserServices();
@@ -79,7 +84,25 @@ public class ClientHandler implements Runnable {
                         LoginRequest loginRequest = (LoginRequest) request.getData();
                         User loginUser = loginRequest.getUser();
                         Response loginResponse = userService.login(loginUser);
+                        if ("LOGIN_SUCCESS".equals(loginResponse.getStatus())) {
+                            loggedInUserId = ((User) loginResponse.getData()).getUserId();
+                        }
                         out.writeObject(loginResponse);
+                        out.flush();
+                        break;
+
+                    case "GetProfile":
+                        // The id comes from the login, never from the client
+                        out.writeObject(loggedInUserId == 0
+                                ? new Response("NOT_LOGGED_IN", null)
+                                : profileService.getProfile(loggedInUserId));
+                        out.flush();
+                        break;
+
+                    case "UploadPicture":
+                        out.writeObject(loggedInUserId == 0
+                                ? new Response("NOT_LOGGED_IN", null)
+                                : profileService.savePicture(loggedInUserId, (byte[]) request.getData()));
                         out.flush();
                         break;
 
