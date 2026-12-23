@@ -1,8 +1,4 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
- package ServerClasses;
+package ServerClasses;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -52,7 +48,9 @@ public class WishlistService {
 
     public Vector<WishlistItem> getWishlist(String email) throws SQLException {
         String sql = "SELECT I.ITEM_ID, I.STATUS, P.PRODUCT_ID, P.NAME, P.DESCRIPTION, P.PRICE, "
-                + "P.IMAGE_URL, P.CATEGORY_ID, C.NAME AS CATEGORY_NAME "
+                + "P.IMAGE_URL, P.CATEGORY_ID, C.NAME AS CATEGORY_NAME, "
+                + "(SELECT COALESCE(SUM(K.AMOUNT), 0) FROM CONTRIBUTIONS K "
+                + "WHERE K.ITEM_ID = I.ITEM_ID) AS TARGET_PRICE "
                 + "FROM WISHLISTITEMS I "
                 + "JOIN PRODUCTS P ON P.PRODUCT_ID = I.PRODUCT_ID "
                 + "LEFT JOIN CATEGORIES C ON C.CATEGORY_ID = P.CATEGORY_ID "
@@ -69,7 +67,7 @@ public class WishlistService {
                             rs.getString("IMAGE_URL"), rs.getInt("CATEGORY_ID"),
                             rs.getString("CATEGORY_NAME"));
                     items.add(new WishlistItem(rs.getInt("ITEM_ID"), product,
-                            rs.getString("STATUS")));
+                            rs.getString("STATUS"), rs.getDouble("TARGET_PRICE")));
                 }
             }
         }
