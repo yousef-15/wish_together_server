@@ -1,15 +1,7 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package sharedClasses;
 
 import java.io.Serializable;
 
-/**
- *
- * @author HP
- */
 public class User implements Serializable {
 
     private static final long serialVersionUID = 1L;
@@ -18,6 +10,7 @@ public class User implements Serializable {
     private String username;
     private String email;
     private String password;
+    private String profilePicture;
 
     public User(int userId, String username, String email, String password) {
         this.userId = userId;
@@ -27,11 +20,19 @@ public class User implements Serializable {
     }
 
     public User(String username, String email, String password) {
-        this(0, username, email, password);
+        this.username = username;
+        this.email = email;
+        this.password = password;
     }
-    
-    public User(String email,String password){
-        this(null,email,password);
+
+    public User(int userId, String username, String email,
+                String password, String profilePicture) {
+
+        this.userId = userId;
+        this.username = username;
+        this.email = email;
+        this.password = password;
+        this.profilePicture = profilePicture;
     }
 
     public int getUserId() {
@@ -46,8 +47,16 @@ public class User implements Serializable {
         return username;
     }
 
+    public void setUsername(String username) {
+        this.username = username;
+    }
+
     public String getEmail() {
         return email;
+    }
+
+    public void setEmail(String email) {
+        this.email = email;
     }
 
     public String getPassword() {
@@ -56,5 +65,13 @@ public class User implements Serializable {
 
     public void setPassword(String password) {
         this.password = password;
+    }
+
+    public String getProfilePicture() {
+        return profilePicture;
+    }
+
+    public void setProfilePicture(String profilePicture) {
+        this.profilePicture = profilePicture;
     }
 }

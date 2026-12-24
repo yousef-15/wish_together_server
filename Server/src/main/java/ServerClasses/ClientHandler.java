@@ -1,4 +1,3 @@
-
 package ServerClasses;
 
 import sharedClasses.Request;
@@ -10,12 +9,24 @@ import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.net.Socket;
+import java.sql.SQLException;
+import java.util.List;
+import sharedClasses.ChatMessages;
+import sharedClasses.ConversationInfo;
 import sharedClasses.LoginRequest;
+import sharedClasses.SendMessageRequest;
 
 public class ClientHandler implements Runnable {
 
     private final Socket clientSocket;
     private final UserServices userService;
+
+    private ObjectOutputStream out;
+    private ObjectInputStream in;
+
+    private int authenticatedUserId = -1;
+
+    private final ChatService chatService = new ChatService();
 
     public ClientHandler(Socket clientSocket) {
         this.clientSocket = clientSocket;
@@ -27,78 +38,135 @@ public class ClientHandler implements Runnable {
 
         try {
 
-            // Create output stream first
-            ObjectOutputStream out =
-                    new ObjectOutputStream(clientSocket.getOutputStream());
+            out = new ObjectOutputStream(clientSocket.getOutputStream());
             out.flush();
 
-            ObjectInputStream in =
-                    new ObjectInputStream(clientSocket.getInputStream());
+            in = new ObjectInputStream(clientSocket.getInputStream());
 
             while (true) {
 
-                // Receive request
                 Object received = in.readObject();
 
                 if (!(received instanceof Request)) {
-                    out.writeObject(new Response("INVALID_REQUEST", null));
-                    out.flush();
+                    sendObject(new Response(0, "INVALID_REQUEST", null));
                     continue;
                 }
 
                 Request request = (Request) received;
+                System.out.println("Request received: " + request.getType());
 
                 switch (request.getType()) {
 
                     case "Register":
 
-                        if (!(request.getData() instanceof RegisterRequest)) {
-                            out.writeObject(new Response("INVALID_REQUEST", null));
-                            out.flush();
-                            break;
-                        }
+                        RegisterRequest registerRequest
+                                = (RegisterRequest) request.getData();
 
-                        RegisterRequest registerRequest =
-                                (RegisterRequest) request.getData();
+                        Response registerResponse
+                                = userService.register(registerRequest.getUser());
 
-                        User user = registerRequest.getUser();
-
-                        Response registerResponse =
-                                userService.register(user);
-
-                        out.writeObject(registerResponse);
-                        out.flush();
+                        sendObject(new Response(
+                                request.getRequestId(),
+                                registerResponse.getStatus(),
+                                registerResponse.getData()
+                        ));
 
                         break;
+
                     case "Login":
-                        if (!(request.getData() instanceof LoginRequest)) {
-                            out.writeObject(new Response("INVALID_REQUEST", null));
-                            out.flush();
+
+                        LoginRequest loginRequest
+                                = (LoginRequest) request.getData();
+
+                        Response loginResponse
+                                = userService.login(loginRequest.getUser());
+
+                        if ("LOGIN_SUCCESS".equals(loginResponse.getStatus())) {
+
+                            User loggedInUser = (User) loginResponse.getData();
+
+                            authenticatedUserId = loggedInUser.getUserId();
+
+                            OnlineUsers.addUser(authenticatedUserId, this);
+                        }
+
+                        sendObject(new Response(
+                                request.getRequestId(),
+                                loginResponse.getStatus(),
+                                loginResponse.getData()
+                        ));
+
+                        break;
+
+                    case "SEND_MESSAGE":
+
+                        handleSendMessage(request);
+
+                        break;
+
+                    case "GET_MESSAGES":
+
+                        handleGetMessages(request);
+
+                        break;
+                    case "Get_Conversations":
+                        System.out.println("GET_CONVERSATIONS received!");
+                        if (authenticatedUserId == -1) {
+                            sendObject(new Response(
+                                    request.getRequestId(),
+                                    "NOT_AUTHENTICATED",
+                                    null
+                            ));
                             break;
                         }
-                        LoginRequest loginRequest = (LoginRequest) request.getData();
-                        User loginUser = loginRequest.getUser();
-                        Response loginResponse = userService.login(loginUser);
-                        out.writeObject(loginResponse);
-                        out.flush();
+
+                        try {
+                            List<ConversationInfo> conversations
+                                    = chatService.getConversations(authenticatedUserId);
+                            System.out.println("Conversations retrieved: " + conversations.size());
+
+                            sendObject(new Response(
+                                    request.getRequestId(),
+                                    "CONVERSATIONS_LOADED",
+                                    conversations
+                            ));
+
+                        } catch (SQLException ex) {
+
+                            ex.printStackTrace();
+
+                            sendObject(new Response(
+                                    request.getRequestId(),
+                                    "CONVERSATIONS_FAILED",
+                                    null
+                            ));
+                        }
+
                         break;
 
                     default:
 
-                        out.writeObject(
-                                new Response("UNKNOWN_REQUEST", null)
-                        );
-
-                        out.flush();
+                        sendObject(new Response(
+                                request.getRequestId(),
+                                "UNKNOWN_REQUEST",
+                                null
+                        ));
 
                         break;
                 }
             }
 
         } catch (IOException | ClassNotFoundException ex) {
-            System.out.println("Client disconnected.");
+            ex.printStackTrace();
+            System.out.println(
+                    "Client disconnected: " + clientSocket.getRemoteSocketAddress()
+            );
 
         } finally {
+
+            if (authenticatedUserId != -1) {
+                OnlineUsers.removeUser(authenticatedUserId, this);
+            }
 
             try {
                 clientSocket.close();
@@ -107,4 +175,113 @@ public class ClientHandler implements Runnable {
             }
         }
     }
+
+    private synchronized void sendObject(Object object) {
+        try {
+            out.writeObject(object);
+            out.flush();
+            out.reset();
+        } catch (IOException ex) {
+            ex.printStackTrace();
+        }
+    }
+
+    public void sendMessage(ChatMessages message) {
+        sendObject(message);
+    }
+
+    private void handleGetMessages(Request request) {
+
+        if (authenticatedUserId == -1) {
+            sendObject(new Response(
+                    request.getRequestId(), "NOT_AUTHENTICATED", null));
+            return;
+        }
+
+        if (!(request.getData() instanceof Integer)) {
+            sendObject(new Response(
+                    request.getRequestId(), "INVALID_REQUEST", null));
+            return;
+        }
+
+        try {
+            List<ChatMessages> messages = chatService.getMessages(
+                    (Integer) request.getData(), authenticatedUserId);
+
+            sendObject(new Response(
+                    request.getRequestId(), "MESSAGES_LOADED", messages));
+
+        } catch (SQLException ex) {
+            ex.printStackTrace();
+            sendObject(new Response(
+                    request.getRequestId(), "MESSAGES_FAILED", null));
+        }
+    }
+
+    private void handleSendMessage(Request request) {
+
+        if (authenticatedUserId == -1) {
+            sendObject(new Response(
+                    request.getRequestId(),
+                    "NOT_AUTHENTICATED",
+                    null
+            ));
+            return;
+        }
+
+        if (!(request.getData() instanceof SendMessageRequest)) {
+            sendObject(new Response(
+                    request.getRequestId(),
+                    "INVALID_REQUEST",
+                    null
+            ));
+            return;
+        }
+
+        SendMessageRequest messageRequest
+                = (SendMessageRequest) request.getData();
+
+        try {
+
+            ChatMessages message = chatService.saveMessage(
+                    messageRequest.getChatId(),
+                    authenticatedUserId,
+                    messageRequest.getMessageText()
+            );
+
+            List<Integer> participants
+                    = chatService.getChatParticipants(message.getChatId());
+
+            // Deliver to other online participants
+            for (int userId : participants) {
+
+                if (userId == authenticatedUserId) {
+                    continue;
+                }
+
+                ClientHandler receiver = OnlineUsers.getUser(userId);
+
+                if (receiver != null) {
+                    receiver.sendMessage(message);
+                }
+            }
+
+            sendObject(new Response(
+                    request.getRequestId(),
+                    "MESSAGE_SENT",
+                    message
+            ));
+
+        } catch (SQLException ex) {
+
+            ex.printStackTrace();
+
+            sendObject(new Response(
+                    request.getRequestId(),
+                    "MESSAGE_FAILED",
+                    null
+            ));
+        }
+    }
+
 }
