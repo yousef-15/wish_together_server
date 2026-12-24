@@ -35,7 +35,7 @@ public class MainLayoutController {
     public static MainLayoutController get() { return instance; }
 
     @FXML private Label serverStatusPill, statusBarServer, statusBarClients;
-    @FXML private ToggleButton navServerControl, navClients;
+    @FXML private ToggleButton navServerControl, navClients, navProducts;
     @FXML private StackPane contentHost, modalLayer;
     @FXML private VBox disconnectDialog, stopDialog;
     @FXML private Text clientName, clientCount;
@@ -92,6 +92,29 @@ public class MainLayoutController {
     public void showClients() {
         contentHost.getChildren().setAll(connectedClientsPage);
         navClients.setSelected(true);
+    }
+
+    @FXML
+    public void showProducts() {
+        try {
+            // loaded again every time, so it reads fresh data from the database
+            Node page = App.loader("Products").load();
+            contentHost.getChildren().setAll(page);
+            navProducts.setSelected(true);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    public void showAddProduct() {
+        try {
+            
+            Node page = App.loader("AddProduct").load();
+            contentHost.getChildren().setAll(page);
+            navProducts.setSelected(true);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
     }
 
     /* ================= Dialogs ================= */

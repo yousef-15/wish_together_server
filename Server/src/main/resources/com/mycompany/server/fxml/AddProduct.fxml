@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.*?>
+
+<ScrollPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.mycompany.server.AddProductController"
+            stylesheets="@../Styles/AddProduct.css" styleClass="add-page" fitToWidth="true">
+    <VBox styleClass="add-content" spacing="16">
+        <VBox spacing="4">
+            <Label styleClass="page-heading" text="Add Product"/>
+            <Label styleClass="page-subtitle" text="Fill in the product details."/>
+        </VBox>
+        <VBox styleClass="form-card" spacing="8" maxWidth="640">
+            <Label styleClass="field-label" text="Product Name"/>
+            <TextField fx:id="nameField" promptText="Enter product name"/>
+            <Label styleClass="field-label" text="Description"/>
+            <TextArea fx:id="descriptionArea" promptText="Describe the product" prefRowCount="3" wrapText="true"/>
+            <Label styleClass="field-label" text="Price (EGP)"/>
+            <TextField fx:id="priceField" promptText="0.00"/>
+            <Label styleClass="field-label" text="Category"/>
+            <ComboBox fx:id="categoryBox" promptText="Select category" maxWidth="Infinity"/>
+            <Label styleClass="field-label" text="Product Image"/>
+            <HBox alignment="CENTER_LEFT" spacing="10">
+                <Button styleClass="ghost-btn" text="Choose Image" onAction="#onChooseImage"/>
+                <Label fx:id="fileLabel" styleClass="page-subtitle" text="No file selected"/>
+            </HBox>
+            <ImageView fx:id="preview" fitWidth="160" fitHeight="110" preserveRatio="true"/>
+            <Label fx:id="errorLabel" styleClass="error-text" wrapText="true"/>
+            <HBox spacing="8" alignment="CENTER_RIGHT">
+                <Button styleClass="ghost-btn" text="Cancel" onAction="#onCancel"/>
+                <Button styleClass="primary-btn" text="Save Product" onAction="#onSave"/>
+            </HBox>
+        </VBox>
+    </VBox>
+</ScrollPane>
