@@ -6,6 +6,8 @@ import sharedClasses.RegisterRequest;
 import sharedClasses.LoginRequest;
 import sharedClasses.User;
 
+import java.math.BigDecimal;
+import java.util.HashMap;
 import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
@@ -15,6 +17,7 @@ import java.sql.SQLException;
 public class ClientHandler implements Runnable {
 
     private static final FriendServices friendService = new FriendServices();
+    private static final FriendGiftService giftService = new FriendGiftService();
     private final Socket clientSocket;
     private final UserServices userService;
     private final ProductService productService;
@@ -184,6 +187,7 @@ public class ClientHandler implements Runnable {
                             ex.printStackTrace();
                             out.writeObject(new Response("DATABASE_ERROR", null));
                         }
+                        out.flush();
                         break;
                     case "GetProfile":
                         // The id comes from the login, never from the client
@@ -197,6 +201,19 @@ public class ClientHandler implements Runnable {
                         out.writeObject(loggedInUserId == 0
                                 ? new Response("NOT_LOGGED_IN", null)
                                 : profileService.savePicture(loggedInUserId, (byte[]) request.getData()));
+                        out.flush();
+                        break;
+
+                    case "GetFriendWishlist":
+                    case "GetFriendGift":
+                    case "Contribute":
+                        // Always answer, otherwise the client waits forever
+                        try {
+                            out.writeObject(handleGiftRequest(request));
+                        } catch (RuntimeException ex) {
+                            ex.printStackTrace();
+                            out.writeObject(new Response("SERVER_ERROR", null));
+                        }
                         out.flush();
                         break;
 
@@ -220,6 +237,29 @@ public class ClientHandler implements Runnable {
                 ex.printStackTrace();
             }
         }
+    }
+
+    private Response handleGiftRequest(Request request) {
+        if (loggedInUserId <= 0) {
+            return new Response("LOGIN_REQUIRED", null);
+        }
+        Object data = request.getData();
+
+        if ("Contribute".equals(request.getType())) {
+            if (data instanceof HashMap) {
+                Object itemId = ((HashMap<?, ?>) data).get("itemId");
+                Object amount = ((HashMap<?, ?>) data).get("amount");
+                if (itemId instanceof Integer && amount instanceof BigDecimal) {
+                    return FriendGiftService.contribute(
+                            loggedInUserId, (Integer) itemId, (BigDecimal) amount);
+                }
+            }
+        } else if (data instanceof Integer) {
+            return "GetFriendWishlist".equals(request.getType())
+                    ? giftService.getFriendWishlist(loggedInUserId, (Integer) data)
+                    : giftService.getFriendGift(loggedInUserId, (Integer) data);
+        }
+        return new Response("INVALID_REQUEST", null);
     }
 
     private Response handleFriendRequest(Request request) {
