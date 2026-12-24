@@ -3,6 +3,7 @@ package ServerClasses;
 import sharedClasses.Request;
 import sharedClasses.Response;
 import sharedClasses.RegisterRequest;
+import sharedClasses.LoginRequest;
 import sharedClasses.User;
 
 import java.io.IOException;
@@ -10,6 +11,7 @@ import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.net.Socket;
 import java.sql.SQLException;
+
 import java.util.List;
 import sharedClasses.ChatMessages;
 import sharedClasses.ConversationInfo;
@@ -18,8 +20,18 @@ import sharedClasses.SendMessageRequest;
 
 public class ClientHandler implements Runnable {
 
+    private static final FriendServices friendService = new FriendServices();
     private final Socket clientSocket;
     private final UserServices userService;
+    private final ProductService productService;
+    private final WishlistService wishlistService;
+
+    private String loggedInEmail;
+
+    private final ProfileServices profileService = new ProfileServices();
+
+    // Set only after a successful login on this connection
+    private int loggedInUserId = 0;
 
     private ObjectOutputStream out;
     private ObjectInputStream in;
@@ -31,6 +43,8 @@ public class ClientHandler implements Runnable {
     public ClientHandler(Socket clientSocket) {
         this.clientSocket = clientSocket;
         this.userService = new UserServices();
+        this.productService = new ProductService();
+        this.wishlistService = new WishlistService();
     }
 
     @Override
@@ -39,6 +53,7 @@ public class ClientHandler implements Runnable {
         try {
 
             out = new ObjectOutputStream(clientSocket.getOutputStream());
+
             out.flush();
 
             in = new ObjectInputStream(clientSocket.getInputStream());
@@ -55,15 +70,29 @@ public class ClientHandler implements Runnable {
                 Request request = (Request) received;
                 System.out.println("Request received: " + request.getType());
 
+                if (request.getType() == null) {
+                    out.writeObject(new Response("INVALID_REQUEST", null));
+                    out.flush();
+                    continue;
+                }
+
                 switch (request.getType()) {
 
                     case "Register":
 
-                        RegisterRequest registerRequest
-                                = (RegisterRequest) request.getData();
+                        if (!(request.getData() instanceof RegisterRequest)) {
+                            sendObject(new Response(request.getRequestId(), "INVALID_REQUEST", null));
+                            break;
+                        }
 
-                        Response registerResponse
-                                = userService.register(registerRequest.getUser());
+                        RegisterRequest registerRequest = (RegisterRequest) request.getData();
+
+                        if (registerRequest.getUser() == null) {
+                            sendObject(new Response(request.getRequestId(), "INVALID_REQUEST", null));
+                            break;
+                        }
+
+                        Response registerResponse = userService.register(registerRequest.getUser());
 
                         sendObject(new Response(
                                 request.getRequestId(),
@@ -75,17 +104,23 @@ public class ClientHandler implements Runnable {
 
                     case "Login":
 
-                        LoginRequest loginRequest
-                                = (LoginRequest) request.getData();
+                        if (!(request.getData() instanceof LoginRequest)) {
+                            sendObject(new Response(request.getRequestId(), "INVALID_REQUEST", null));
+                            break;
+                        }
 
-                        Response loginResponse
-                                = userService.login(loginRequest.getUser());
+                        LoginRequest loginRequest = (LoginRequest) request.getData();
 
-                        if ("LOGIN_SUCCESS".equals(loginResponse.getStatus())) {
+                        Response loginResponse = userService.login(loginRequest.getUser());
+
+                        if ("LOGIN_SUCCESS".equals(loginResponse.getStatus())
+                                && loginResponse.getData() instanceof User) {
 
                             User loggedInUser = (User) loginResponse.getData();
 
                             authenticatedUserId = loggedInUser.getUserId();
+                            loggedInUserId = authenticatedUserId;
+                            loggedInEmail = loggedInUser.getEmail();
 
                             OnlineUsers.addUser(authenticatedUserId, this);
                         }
@@ -143,15 +178,91 @@ public class ClientHandler implements Runnable {
                         }
 
                         break;
+                    case "GetProducts":
 
+                        try {
+                            out.writeObject(new Response("SUCCESS",
+                                    productService.getProducts()));
+                        } catch (SQLException ex) {
+                            ex.printStackTrace();
+                            out.writeObject(new Response("DATABASE_ERROR", null));
+                        }
+                        out.flush();
+                        break;
+
+                    case "GetWishlist":
+
+                        try {
+                            out.writeObject(new Response("SUCCESS",
+                                    wishlistService.getWishlist(loggedInEmail)));
+                        } catch (SQLException ex) {
+                            ex.printStackTrace();
+                            out.writeObject(new Response("DATABASE_ERROR", null));
+                        }
+                        out.flush();
+                        break;
+
+                    case "AddToWishlist":
+
+                        if (!(request.getData() instanceof Integer)) {
+                            out.writeObject(new Response("INVALID_REQUEST", null));
+                            out.flush();
+                            break;
+                        }
+
+                        try {
+                            int productId = (Integer) request.getData();
+                            boolean added = wishlistService.addToWishlist(
+                                    loggedInEmail, productId);
+                            out.writeObject(new Response(
+                                    added ? "SUCCESS" : "ALREADY_EXISTS", null));
+                        } catch (SQLException ex) {
+                            ex.printStackTrace();
+                            out.writeObject(new Response("DATABASE_ERROR", null));
+                        }
+                        out.flush();
+                        break;
+
+                    case "RemoveFromWishlist":
+
+                        if (!(request.getData() instanceof Integer)) {
+                            out.writeObject(new Response("INVALID_REQUEST", null));
+                            out.flush();
+                            break;
+                        }
+
+                        try {
+                            boolean removed = wishlistService.removeFromWishlist(
+                                    loggedInEmail, (Integer) request.getData());
+                            out.writeObject(new Response(
+                                    removed ? "SUCCESS" : "CANNOT_REMOVE", null));
+                        } catch (SQLException ex) {
+                            ex.printStackTrace();
+                            out.writeObject(new Response("DATABASE_ERROR", null));
+                        }
+                        break;
+                    case "GetProfile":
+                        // The id comes from the login, never from the client
+                        out.writeObject(loggedInUserId == 0
+                                ? new Response("NOT_LOGGED_IN", null)
+                                : profileService.getProfile(loggedInUserId));
+                        out.flush();
+                        break;
+
+                    case "UploadPicture":
+                        out.writeObject(loggedInUserId == 0
+                                ? new Response("NOT_LOGGED_IN", null)
+                                : profileService.savePicture(loggedInUserId, (byte[]) request.getData()));
+                        out.flush();
+                        break;
                     default:
+                        Response friendResponse = handleFriendRequest(request);
 
                         sendObject(new Response(
                                 request.getRequestId(),
-                                "UNKNOWN_REQUEST",
-                                null
+                                friendResponse.getStatus(),
+                                friendResponse.getData()
                         ));
-
                         break;
                 }
             }
@@ -163,6 +274,8 @@ public class ClientHandler implements Runnable {
             );
 
         } finally {
+            loggedInUserId = 0;
+            loggedInEmail = null;
 
             if (authenticatedUserId != -1) {
                 OnlineUsers.removeUser(authenticatedUserId, this);
@@ -281,6 +394,80 @@ public class ClientHandler implements Runnable {
                     "MESSAGE_FAILED",
                     null
             ));
+        }
+    }
+
+    private Response handleFriendRequest(Request request) {
+
+        Object data = request.getData();
+        String type = request.getType();
+
+        switch (type) {
+            case "SearchUsers":
+                if (!(data instanceof String)) {
+                    return new Response("INVALID_REQUEST", null);
+                }
+                break;
+
+            case "SendFriendRequest":
+            case "AcceptFriendRequest":
+            case "DeclineFriendRequest":
+            case "CancelFriendRequest":
+            case "RemoveFriend":
+            case "OpenFriendNotification":
+                if (!(data instanceof Integer)) {
+                    return new Response("INVALID_REQUEST", null);
+                }
+                break;
+
+            case "GetFriends":
+            case "GetReceivedRequests":
+            case "GetSentRequests":
+            case "GetFriendNotifications":
+            case "GetUnreadFriendCount":
+            case "MarkAllFriendNotificationsRead":
+                if (data != null) {
+                    return new Response("INVALID_REQUEST", null);
+                }
+                break;
+
+            default:
+                return new Response("UNKNOWN_REQUEST", null);
+        }
+
+        if (loggedInUserId <= 0) {
+            return new Response("LOGIN_REQUIRED", null);
+        }
+
+        switch (type) {
+            case "SearchUsers":
+                return friendService.searchUsers(loggedInUserId, (String) data);
+            case "SendFriendRequest":
+                return friendService.sendFriendRequest(loggedInUserId, (Integer) data);
+            case "AcceptFriendRequest":
+                return friendService.acceptFriendRequest(loggedInUserId, (Integer) data);
+            case "DeclineFriendRequest":
+                return friendService.declineFriendRequest(loggedInUserId, (Integer) data);
+            case "CancelFriendRequest":
+                return friendService.cancelFriendRequest(loggedInUserId, (Integer) data);
+            case "RemoveFriend":
+                return friendService.removeFriend(loggedInUserId, (Integer) data);
+            case "OpenFriendNotification":
+                return friendService.openFriendNotification(loggedInUserId, (Integer) data);
+            case "GetFriends":
+                return friendService.getFriends(loggedInUserId);
+            case "GetReceivedRequests":
+                return friendService.getReceivedRequests(loggedInUserId);
+            case "GetSentRequests":
+                return friendService.getSentRequests(loggedInUserId);
+            case "GetFriendNotifications":
+                return friendService.getFriendNotifications(loggedInUserId);
+            case "GetUnreadFriendCount":
+                return friendService.getUnreadFriendCount(loggedInUserId);
+            case "MarkAllFriendNotificationsRead":
+                return friendService.markAllFriendNotificationsRead(loggedInUserId);
+            default:
+                return new Response("UNKNOWN_REQUEST", null);
         }
     }
 

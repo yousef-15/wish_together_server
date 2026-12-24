@@ -28,7 +28,7 @@ public class ClientRowController {
         MainLayoutController.get().askDisconnect(
                 nameLabel.getText() + " (" + idLabel.getText() + ")",
                 () -> {
-                    // TODO: اقفلي اتصال الـ client الحقيقي هنا
+                    
                     if (root.getParent() instanceof Pane) {
                         Pane parent = (Pane) root.getParent();
                         parent.getChildren().remove(root);

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.mycompany.server.ProductsController"
+      stylesheets="@../Styles/Products.css" styleClass="products-page" spacing="18">
+    <HBox alignment="CENTER_LEFT">
+        <VBox spacing="4">
+            <Label styleClass="page-heading" text="Products"/>
+            <Label styleClass="page-subtitle" text="Manage the products available in Wishly."/>
+        </VBox>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button styleClass="primary-btn" text="+ Add Product" onAction="#onAddProduct"/>
+    </HBox>
+    <VBox fx:id="emptyBox" styleClass="empty-box" alignment="CENTER" spacing="8" VBox.vgrow="ALWAYS">
+        <Label styleClass="empty-title" text="No products yet"/>
+        <Label styleClass="page-subtitle" text="Click Add Product to create the first one."/>
+    </VBox>
+    <ScrollPane fx:id="scroll" styleClass="products-scroll" fitToWidth="true" VBox.vgrow="ALWAYS">
+        <FlowPane fx:id="grid" hgap="16" vgap="16"/>
+    </ScrollPane>
+</VBox>

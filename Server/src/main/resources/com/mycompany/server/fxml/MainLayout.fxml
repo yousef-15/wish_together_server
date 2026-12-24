@@ -30,6 +30,8 @@
                 </ToggleButton>
                 <ToggleButton fx:id="navClients" styleClass="nav-item" text="☺   Connected Clients"
                               maxWidth="Infinity" toggleGroup="$navGroup" onAction="#showClients"/>
+                <ToggleButton fx:id="navProducts" styleClass="nav-item" text="▣   Products"
+                 maxWidth="Infinity" toggleGroup="$navGroup" onAction="#showProducts"/>
 
                 <Region VBox.vgrow="ALWAYS"/>
 

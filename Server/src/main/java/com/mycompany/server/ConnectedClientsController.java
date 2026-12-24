@@ -18,17 +18,17 @@ public class ConnectedClientsController {
 
     @FXML
     public void initialize() {
-        // أي صف يتضاف أو يتشال: حدّث العدادات
+        
         rowsBox.getChildren().addListener((ListChangeListener<Node>) c -> updateStats());
         MainLayoutController.running.addListener((o, was, on) -> updateStats());
         updateStats();
     }
 
-    /** زرار Refresh */
+    
     @FXML
     private void onRefresh() {
         updateStats();
-        // TODO: اطلبي القائمة من السيرفر
+         
     }
 
     private void updateStats() {
@@ -45,6 +45,6 @@ public class ConnectedClientsController {
                 ? "Clients will appear here as soon as they connect."
                 : "Start the server to accept client connections.");
 
-        MainLayoutController.clients.set(total);    // يحدّث الـ status bar و dialog الـ Stop
+        MainLayoutController.clients.set(total);    
     }
 }
