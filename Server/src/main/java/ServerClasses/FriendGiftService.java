@@ -144,6 +144,7 @@ public class FriendGiftService {
                 ps.executeUpdate();
             }
         }
+        GiftNotifications.send(con, userId, itemId, remaining.subtract(amount));
         return "SUCCESS";
     }
 

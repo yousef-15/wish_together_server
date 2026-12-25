@@ -18,6 +18,7 @@ public class ClientHandler implements Runnable {
 
     private static final FriendServices friendService = new FriendServices();
     private static final FriendGiftService giftService = new FriendGiftService();
+    private static final GiftNotifications giftNotifications = new GiftNotifications();
     private final Socket clientSocket;
     private final UserServices userService;
     private final ProductService productService;
@@ -280,6 +281,7 @@ public class ClientHandler implements Runnable {
             case "CancelFriendRequest":
             case "RemoveFriend":
             case "OpenFriendNotification":
+            case "OpenGiftNotification":
                 if (!(data instanceof Integer)) {
                     return new Response("INVALID_REQUEST", null);
                 }
@@ -319,6 +321,8 @@ public class ClientHandler implements Runnable {
                 return friendService.removeFriend(loggedInUserId, (Integer) data);
             case "OpenFriendNotification":
                 return friendService.openFriendNotification(loggedInUserId, (Integer) data);
+            case "OpenGiftNotification":
+                return giftNotifications.open(loggedInUserId, (Integer) data);
             case "GetFriends":
                 return friendService.getFriends(loggedInUserId);
             case "GetReceivedRequests":
