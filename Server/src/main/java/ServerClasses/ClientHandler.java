@@ -71,8 +71,11 @@ public class ClientHandler implements Runnable {
                 System.out.println("Request received: " + request.getType());
 
                 if (request.getType() == null) {
-                    out.writeObject(new Response("INVALID_REQUEST", null));
-                    out.flush();
+                    sendObject(new Response(
+                            request.getRequestId(),
+                            "INVALID_REQUEST",
+                            null
+                    ));
                     continue;
                 }
 
@@ -181,8 +184,11 @@ public class ClientHandler implements Runnable {
                     case "GetProducts":
 
                         try {
-                            out.writeObject(new Response("SUCCESS",
-                                    productService.getProducts()));
+                            sendObject(new Response(
+                                    request.getRequestId(),
+                                    "SUCCESS",
+                                    productService.getProducts()
+                            ));
                         } catch (SQLException ex) {
                             ex.printStackTrace();
                             out.writeObject(new Response("DATABASE_ERROR", null));
@@ -193,8 +199,11 @@ public class ClientHandler implements Runnable {
                     case "GetWishlist":
 
                         try {
-                            out.writeObject(new Response("SUCCESS",
-                                    wishlistService.getWishlist(loggedInEmail)));
+                            sendObject(new Response(
+                                    request.getRequestId(),
+                                    "SUCCESS",
+                                    wishlistService.getWishlist(loggedInEmail)
+                            ));
                         } catch (SQLException ex) {
                             ex.printStackTrace();
                             out.writeObject(new Response("DATABASE_ERROR", null));
@@ -214,8 +223,11 @@ public class ClientHandler implements Runnable {
                             int productId = (Integer) request.getData();
                             boolean added = wishlistService.addToWishlist(
                                     loggedInEmail, productId);
-                            out.writeObject(new Response(
-                                    added ? "SUCCESS" : "ALREADY_EXISTS", null));
+                            sendObject(new Response(
+                                    request.getRequestId(),
+                                    added ? "SUCCESS" : "ALREADY_EXISTS",
+                                    null
+                            ));
                         } catch (SQLException ex) {
                             ex.printStackTrace();
                             out.writeObject(new Response("DATABASE_ERROR", null));
@@ -234,8 +246,11 @@ public class ClientHandler implements Runnable {
                         try {
                             boolean removed = wishlistService.removeFromWishlist(
                                     loggedInEmail, (Integer) request.getData());
-                            out.writeObject(new Response(
-                                    removed ? "SUCCESS" : "CANNOT_REMOVE", null));
+                            sendObject(new Response(
+                                    request.getRequestId(),
+                                    removed ? "SUCCESS" : "CANNOT_REMOVE",
+                                    null
+                            ));
                         } catch (SQLException ex) {
                             ex.printStackTrace();
                             out.writeObject(new Response("DATABASE_ERROR", null));
@@ -243,17 +258,34 @@ public class ClientHandler implements Runnable {
                         break;
                     case "GetProfile":
                         // The id comes from the login, never from the client
-                        out.writeObject(loggedInUserId == 0
-                                ? new Response("NOT_LOGGED_IN", null)
-                                : profileService.getProfile(loggedInUserId));
-                        out.flush();
+                        if (loggedInUserId == 0) {
+                            sendObject(new Response(request.getRequestId(), "NOT_LOGGED_IN", null));
+                        } else {
+                            Response profileResponse = profileService.getProfile(loggedInUserId);
+
+                            sendObject(new Response(
+                                    request.getRequestId(),
+                                    profileResponse.getStatus(),
+                                    profileResponse.getData()
+                            ));
+                        }
                         break;
 
                     case "UploadPicture":
-                        out.writeObject(loggedInUserId == 0
-                                ? new Response("NOT_LOGGED_IN", null)
-                                : profileService.savePicture(loggedInUserId, (byte[]) request.getData()));
-                        out.flush();
+                        if (loggedInUserId == 0) {
+                            sendObject(new Response(request.getRequestId(), "NOT_LOGGED_IN", null));
+                        } else {
+                            Response pictureResponse = profileService.savePicture(
+                                    loggedInUserId, (byte[]) request.getData()
+                            );
+
+                            sendObject(new Response(
+                                    request.getRequestId(),
+                                    pictureResponse.getStatus(),
+                                    pictureResponse.getData()
+                            ));
+                        }
+
                         break;
                     default:
                         Response friendResponse = handleFriendRequest(request);
@@ -267,12 +299,17 @@ public class ClientHandler implements Runnable {
                 }
             }
 
-        } catch (IOException | ClassNotFoundException ex) {
-            ex.printStackTrace();
-            System.out.println(
-                    "Client disconnected: " + clientSocket.getRemoteSocketAddress()
-            );
+        } catch (java.io.EOFException ex) {
 
+            System.out.println("Client logged out: "
+                    + clientSocket.getRemoteSocketAddress());
+
+        } catch (IOException | ClassNotFoundException ex) {
+
+            ex.printStackTrace();
+
+            System.out.println("Client disconnected: "
+                    + clientSocket.getRemoteSocketAddress());
         } finally {
             loggedInUserId = 0;
             loggedInEmail = null;

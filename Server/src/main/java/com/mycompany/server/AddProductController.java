@@ -10,7 +10,6 @@ import javafx.scene.image.ImageView;
 import javafx.stage.FileChooser;
 import sharedClasses.Category;
 import sharedClasses.Product;
-import com.mycompany.server.MainLayoutController;
 
 public class AddProductController {
 
@@ -82,6 +81,6 @@ public class AddProductController {
 
     @FXML
     private void onCancel() {
-        MainLayoutController.get().s;
+        MainLayoutController.get().showProducts();
     }
 }

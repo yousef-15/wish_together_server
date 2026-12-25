@@ -95,7 +95,7 @@ public class MainLayoutController {
     }
 
     @FXML
-    public void showProducts() {
+    public void showProducts(){
         try {
             // loaded again every time, so it reads fresh data from the database
             Node page = App.loader("Products").load();
@@ -106,7 +106,7 @@ public class MainLayoutController {
         }
     }
 
-    public void showAddProduct() {
+    public void showAddProduct(){
         try {
             
             Node page = App.loader("AddProduct").load();
