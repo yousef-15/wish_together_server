@@ -466,9 +466,10 @@ public class FriendServices {
         }
 
         String query =
-                "SELECT NOTIFICATION_ID, ACTOR_ID, TYPE, CONTENT, IS_READ, CREATED_AT "
+                "SELECT NOTIFICATION_ID, ACTOR_ID, TYPE, CONTENT, IS_READ, CREATED_AT, ITEM_ID "
                 + "FROM NOTIFICATIONS WHERE USER_ID = ? "
-                + "AND TYPE IN ('friend_request', 'friend_request_accepted') "
+                + "AND TYPE IN ('friend_request', 'friend_request_accepted', "
+                + "'contribution_received', 'contribution_update', 'gift_completed') "
                 + "ORDER BY NOTIFICATION_ID DESC";
 
         ArrayList<HashMap<String, Object>> notifications = new ArrayList<>();
@@ -487,6 +488,7 @@ public class FriendServices {
                     notification.put("content", rs.getString("CONTENT"));
                     notification.put("isRead", rs.getBoolean("IS_READ"));
                     notification.put("createdAt", rs.getTimestamp("CREATED_AT"));
+                    notification.put("itemId", rs.getInt("ITEM_ID"));
                     notifications.add(notification);
                 }
             }
@@ -501,7 +503,8 @@ public class FriendServices {
 
         String query =
                 "SELECT COUNT(*) FROM NOTIFICATIONS WHERE USER_ID = ? AND IS_READ = 0 "
-                + "AND TYPE IN ('friend_request', 'friend_request_accepted')";
+                + "AND TYPE IN ('friend_request', 'friend_request_accepted', "
+                + "'contribution_received', 'contribution_update', 'gift_completed')";
 
         try (PreparedStatement ps = con.prepareStatement(query)) {
             ps.setInt(1, loggedInUserId);
@@ -534,7 +537,8 @@ public class FriendServices {
 
         String query =
                 "UPDATE NOTIFICATIONS SET IS_READ = 1 WHERE USER_ID = ? AND IS_READ = 0 "
-                + "AND TYPE IN ('friend_request', 'friend_request_accepted')";
+                + "AND TYPE IN ('friend_request', 'friend_request_accepted', "
+                + "'contribution_received', 'contribution_update', 'gift_completed')";
 
         try (Connection con = DatabaseConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(query)) {
