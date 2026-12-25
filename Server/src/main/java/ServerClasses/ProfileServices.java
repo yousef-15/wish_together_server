@@ -75,7 +75,7 @@ public class ProfileServices {
     }
 
     // Separate query: a picture problem must not stop the whole profile
-    private static byte[] loadPicture(Connection con, int userId) {
+    static byte[] loadPicture(Connection con, int userId) {
         try (PreparedStatement ps = con.prepareStatement(
                 "SELECT PROFILE_PICTURE FROM USERS WHERE USER_ID = ?")) {
             ps.setInt(1, userId);
