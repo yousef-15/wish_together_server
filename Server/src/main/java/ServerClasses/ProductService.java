@@ -1,7 +1,3 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package ServerClasses;
 
 import java.sql.Connection;
@@ -14,7 +10,7 @@ import sharedClasses.Product;
 
 public class ProductService {
 
-    // fills the ComboBox: category id + name
+     
     public Vector<Category> getCategories() throws SQLException {
         Vector<Category> categories = new Vector<>();
         try (Connection con = DatabaseConnection.getConnection();
@@ -43,10 +39,13 @@ public class ProductService {
                         rs.getString("IMAGE_URL"), rs.getInt("CATEGORY_ID"), rs.getString("CATEGORY_NAME")));
             }
         }
+        for (Product product : products) {
+            product.setImageData(ImageStorage.load(product.getImagePath()));
+        }
         return products;
     }
 
-    // stores the category ID only
+     
     public void addProduct(Product p) throws SQLException {
         String sql = "INSERT INTO PRODUCTS (NAME, DESCRIPTION, PRICE, IMAGE_URL, CATEGORY_ID, CREATED_AT) "
                 + "VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)";
@@ -55,7 +54,7 @@ public class ProductService {
             pst.setString(1, p.getName());
             pst.setString(2, p.getDescription());
             pst.setDouble(3, p.getPrice());
-            pst.setString(4, p.getImagePath());
+            pst.setString(4, ImageStorage.save(p.getImagePath()));
             pst.setInt(5, p.getCategoryId());
             pst.executeUpdate();
         }

@@ -66,6 +66,7 @@ public class WishlistService {
                             rs.getString("DESCRIPTION"), rs.getDouble("PRICE"),
                             rs.getString("IMAGE_URL"), rs.getInt("CATEGORY_ID"),
                             rs.getString("CATEGORY_NAME"));
+                    product.setImageData(ImageStorage.load(product.getImagePath()));
                     items.add(new WishlistItem(rs.getInt("ITEM_ID"), product,
                             rs.getString("STATUS"), rs.getDouble("TARGET_PRICE")));
                 }
