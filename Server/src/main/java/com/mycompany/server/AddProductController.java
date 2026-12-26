@@ -71,7 +71,8 @@ public class AddProductController {
         try {
             // id = 0 here, the database generates the real one
             service.addProduct(new Product(0, name, description, price, imagePath, category.getId(), category.getName()));
-            MainLayoutController.get().showProducts();
+            MainLayoutController controller = MainLayoutController.get();
+            controller.showProducts();
         } catch (SQLException e) {
             e.printStackTrace();
             errorLabel.setText("Could not save: " + e.getMessage());

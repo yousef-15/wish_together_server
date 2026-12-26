@@ -46,13 +46,11 @@ public class GiftNotifications {
         int left = completed ? 0 : remaining.multiply(BigDecimal.valueOf(100))
                 .divide(price, 0, RoundingMode.UP).intValue();
 
+        // The owner is told only when the gift is complete. Until then,
+        // the progress bar in their wishlist shows the contributions.
         if (completed) {
             insert(con, ownerId, buyerId, itemId, "gift_completed",
                     "Congratulations! You received your wish: '" + gift + "'.");
-        } else {
-            insert(con, ownerId, buyerId, itemId, "contribution_received",
-                    "You received a contribution on '" + gift + "' and there is "
-                    + left + "% left to have the gift.");
         }
 
         String message = completed
