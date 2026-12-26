@@ -31,6 +31,7 @@ public class ClientHandler implements Runnable {
     private final WishlistService wishlistService;
 
     private String loggedInEmail;
+    private String loggedInUsername;
 
     private final ProfileServices profileService = new ProfileServices();
 
@@ -128,6 +129,7 @@ public class ClientHandler implements Runnable {
                             authenticatedUserId = loggedInUser.getUserId();
                             loggedInUserId = authenticatedUserId;
                             loggedInEmail = loggedInUser.getEmail();
+                            loggedInUsername = loggedInUser.getUsername();
 
                             OnlineUsers.addUser(authenticatedUserId, this);
                         }
@@ -624,6 +626,22 @@ public class ClientHandler implements Runnable {
                 return friendService.markAllFriendNotificationsRead(loggedInUserId);
             default:
                 return new Response("UNKNOWN_REQUEST", null);
+        }
+    }
+
+    public String getUsername() {
+        return loggedInUsername;
+    }
+
+    public String getClientIP() {
+        return clientSocket.getInetAddress().getHostAddress();
+    }
+
+    public void disconnect() {
+        try {
+            clientSocket.close();
+        } catch (IOException ex) {
+            ex.printStackTrace();
         }
     }
 
