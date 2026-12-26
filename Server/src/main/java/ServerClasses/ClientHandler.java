@@ -185,6 +185,76 @@ public class ClientHandler implements Runnable {
                         }
 
                         break;
+                    case "Get_Gift_Chats":
+
+                        if (authenticatedUserId == -1) {
+                            sendObject(new Response(
+                                    request.getRequestId(),
+                                    "NOT_AUTHENTICATED",
+                                    null
+                            ));
+                            break;
+                        }
+
+                        try {
+                            List<HashMap<String, Object>> giftChats
+                                    = chatService.getGiftChats(authenticatedUserId);
+
+                            sendObject(new Response(
+                                    request.getRequestId(),
+                                    "GIFT_CHATS_LOADED",
+                                    giftChats
+                            ));
+
+                            System.out.println("Gift chats retrieved: " + giftChats.size());
+
+                        } catch (SQLException ex) {
+                            ex.printStackTrace();
+
+                            sendObject(new Response(
+                                    request.getRequestId(),
+                                    "GIFT_CHATS_FAILED",
+                                    null
+                            ));
+                        }
+
+                        break;
+                    case "Get_Chat_Participants":
+                        if (authenticatedUserId == -1) {
+                            sendObject(new Response(
+                                    request.getRequestId(),
+                                    "NOT_AUTHENTICATED",
+                                    null
+                            ));
+                            break;
+                        }
+
+                        try {
+                            HashMap<?, ?> data = (HashMap<?, ?>) request.getData();
+
+                            int chatId = (Integer) data.get("chatId");
+
+                            List<HashMap<String, Object>> participants
+                                    = chatService.getChatParticipantsInfo(
+                                            chatId, authenticatedUserId
+                                    );
+
+                            sendObject(new Response(
+                                    request.getRequestId(),
+                                    "CHAT_PARTICIPANTS_LOADED",
+                                    participants
+                            ));
+
+                        } catch (Exception ex) {
+                            ex.printStackTrace();
+
+                            sendObject(new Response(
+                                    request.getRequestId(),
+                                    "CHAT_PARTICIPANTS_FAILED",
+                                    null
+                            ));
+                        }
+                        break;
                     case "GetProducts":
 
                         try {
@@ -297,10 +367,15 @@ public class ClientHandler implements Runnable {
                     case "Contribute":
                         // Always answer, otherwise the client waits forever
                         try {
-                            out.writeObject(handleGiftRequest(request));
+                            Response giftResponse = handleGiftRequest(request);
+                            sendObject(new Response(request.getRequestId(), giftResponse.getStatus(), giftResponse.getData()));
                         } catch (RuntimeException ex) {
                             ex.printStackTrace();
-                            out.writeObject(new Response("SERVER_ERROR", null));
+                            sendObject(new Response(
+                                    request.getRequestId(),
+                                    "SERVER_ERROR",
+                                    null
+                            ));
                         }
                         out.flush();
                         break;
@@ -451,6 +526,7 @@ public class ClientHandler implements Runnable {
             ));
         }
     }
+
     private Response handleGiftRequest(Request request) {
         if (loggedInUserId <= 0) {
             return new Response("LOGIN_REQUIRED", null);

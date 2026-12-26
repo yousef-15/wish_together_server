@@ -6,14 +6,19 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.HashMap;
+import sharedClasses.FriendUser;
 import sharedClasses.Response;
-import sharedClasses.User;
 
 public class FriendServices {
 
+    private FriendUser readUser(Connection con, ResultSet rs) throws SQLException {
+        int id = rs.getInt("USER_ID");
+        return new FriendUser(id, rs.getString("USERNAME"), ProfileServices.loadPicture(con, id));
+    }
+
     public Response searchUsers(int loggedInUserId, String username) {
 
-        ArrayList<User> users = new ArrayList<>();
+        ArrayList<FriendUser> users = new ArrayList<>();
 
         if (loggedInUserId <= 0 || username == null) {
             return new Response("SEARCH_USERS_FAILED", null);
@@ -56,14 +61,7 @@ public class FriendServices {
             try (ResultSet rs = ps.executeQuery()) {
 
                 while (rs.next()) {
-                    User user = new User(
-                            rs.getInt("USER_ID"),
-                            rs.getString("USERNAME"),
-                            null,
-                            null
-                    );
-
-                    users.add(user);
+                    users.add(readUser(con, rs));
                 }
             }
 
@@ -173,7 +171,7 @@ public class FriendServices {
                 + "OR (F.USER2_ID = U.USER_ID AND F.USER1_ID = ?) "
                 + "ORDER BY U.USERNAME";
 
-        ArrayList<User> friends = new ArrayList<>();
+        ArrayList<FriendUser> friends = new ArrayList<>();
 
         try (Connection con = DatabaseConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(query)) {
@@ -183,8 +181,7 @@ public class FriendServices {
 
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    friends.add(new User(rs.getInt("USER_ID"),
-                            rs.getString("USERNAME"), null, null));
+                    friends.add(readUser(con, rs));
                 }
             }
 
@@ -232,7 +229,9 @@ public class FriendServices {
                 while (rs.next()) {
                     HashMap<String, Object> request = new HashMap<>();
                     request.put("requestId", rs.getInt("REQUEST_ID"));
-                    request.put("userId", rs.getInt("USER_ID"));
+                    int userId = rs.getInt("USER_ID");
+                    request.put("userId", userId);
+                    request.put("picture", ProfileServices.loadPicture(con, userId));
                     request.put("username", rs.getString("USERNAME"));
                     request.put("createdAt", rs.getTimestamp("CREATED_AT"));
                     requests.add(request);

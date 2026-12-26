@@ -5,6 +5,7 @@ import sharedClasses.ChatMessages;
 import java.sql.*;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import sharedClasses.ConversationInfo;
 
@@ -289,6 +290,162 @@ public class ChatService {
         }
 
         return chatId;
+    }
+
+    public int getOrCreateGiftChat(Connection con, int itemId, int ownerId)
+            throws SQLException {
+
+        int chatId;
+
+        String findQuery
+                = "SELECT CHAT_ID FROM CHATROOMS "
+                + "WHERE TYPE = 'gift_coordination' "
+                + "AND ITEM_ID = ? AND IS_ACTIVE = 1";
+
+        try (PreparedStatement ps = con.prepareStatement(findQuery)) {
+            ps.setInt(1, itemId);
+
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    chatId = rs.getInt("CHAT_ID");
+                } else {
+                    String insertQuery
+                            = "INSERT INTO CHATROOMS (TYPE, ITEM_ID, IS_ACTIVE) "
+                            + "VALUES ('gift_coordination', ?, 1)";
+
+                    try (PreparedStatement insert = con.prepareStatement(insertQuery)) {
+                        insert.setInt(1, itemId);
+                        insert.executeUpdate();
+                    }
+
+                    try (PreparedStatement idPs
+                            = con.prepareStatement("VALUES IDENTITY_VAL_LOCAL()"); ResultSet idRs = idPs.executeQuery()) {
+
+                        if (!idRs.next()) {
+                            throw new SQLException("Could not retrieve gift chat ID.");
+                        }
+
+                        chatId = idRs.getInt(1);
+                    }
+                }
+            }
+        }
+
+        // Get all contributors, excluding the wishlist owner.
+        String contributorsQuery
+                = "SELECT DISTINCT BUYER_ID FROM CONTRIBUTIONS "
+                + "WHERE ITEM_ID = ? AND BUYER_ID <> ?";
+
+        String insertParticipant
+                = "INSERT INTO CHATPARTICIPANTS (CHAT_ID, USER_ID) VALUES (?, ?)";
+
+        try (PreparedStatement ps = con.prepareStatement(contributorsQuery)) {
+            ps.setInt(1, itemId);
+            ps.setInt(2, ownerId);
+
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    int contributorId = rs.getInt("BUYER_ID");
+
+                    try (PreparedStatement check = con.prepareStatement(
+                            "SELECT 1 FROM CHATPARTICIPANTS "
+                            + "WHERE CHAT_ID = ? AND USER_ID = ?")) {
+
+                        check.setInt(1, chatId);
+                        check.setInt(2, contributorId);
+
+                        try (ResultSet participant = check.executeQuery()) {
+                            if (!participant.next()) {
+                                try (PreparedStatement insert
+                                        = con.prepareStatement(insertParticipant)) {
+
+                                    insert.setInt(1, chatId);
+                                    insert.setInt(2, contributorId);
+                                    insert.executeUpdate();
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        return chatId;
+    }
+
+    public ArrayList<HashMap<String, Object>> getGiftChats(int userId)
+            throws SQLException {
+
+        ArrayList<HashMap<String, Object>> giftChats = new ArrayList<>();
+
+        String query
+                = "SELECT C.CHAT_ID, C.ITEM_ID, P.NAME, P.IMAGE_URL "
+                + "FROM CHATROOMS C "
+                + "JOIN CHATPARTICIPANTS CP ON C.CHAT_ID = CP.CHAT_ID "
+                + "JOIN WISHLISTITEMS WI ON C.ITEM_ID = WI.ITEM_ID "
+                + "JOIN PRODUCTS P ON WI.PRODUCT_ID = P.PRODUCT_ID "
+                + "WHERE C.TYPE = 'gift_coordination' "
+                + "AND C.IS_ACTIVE = 1 "
+                + "AND CP.USER_ID = ?";
+
+        try (Connection con = DatabaseConnection.getConnection(); PreparedStatement ps = con.prepareStatement(query)) {
+
+            ps.setInt(1, userId);
+
+            try (ResultSet rs = ps.executeQuery()) {
+
+                while (rs.next()) {
+
+                    HashMap<String, Object> chat = new HashMap<>();
+
+                    chat.put("chatId", rs.getInt("CHAT_ID"));
+                    chat.put("itemId", rs.getInt("ITEM_ID"));
+                    chat.put("productName", rs.getString("NAME"));
+                    chat.put("imagePath", rs.getString("IMAGE_URL"));
+
+                    giftChats.add(chat);
+                }
+            }
+        }
+
+        return giftChats;
+    }
+
+    public ArrayList<HashMap<String, Object>> getChatParticipantsInfo(
+            int chatId, int requestingUserId) throws SQLException {
+
+        ArrayList<HashMap<String, Object>> participants = new ArrayList<>();
+
+        String query
+                = "SELECT U.USER_ID, U.USERNAME, U.PROFILE_PICTURE "
+                + "FROM CHATPARTICIPANTS CP "
+                + "JOIN USERS U ON CP.USER_ID = U.USER_ID "
+                + "WHERE CP.CHAT_ID = ? "
+                + "AND EXISTS ("
+                + "SELECT 1 FROM CHATPARTICIPANTS "
+                + "WHERE CHAT_ID = ? AND USER_ID = ?)";
+
+        try (Connection con = DatabaseConnection.getConnection(); PreparedStatement ps = con.prepareStatement(query)) {
+
+            ps.setInt(1, chatId);
+            ps.setInt(2, chatId);
+            ps.setInt(3, requestingUserId);
+
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    HashMap<String, Object> participant = new HashMap<>();
+
+                    participant.put("userId", rs.getInt("USER_ID"));
+                    participant.put("username", rs.getString("USERNAME"));
+                    participant.put("profilePicture",
+                            rs.getString("PROFILE_PICTURE"));
+
+                    participants.add(participant);
+                }
+            }
+        }
+
+        return participants;
     }
 
 }
