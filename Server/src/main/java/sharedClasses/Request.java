@@ -14,12 +14,18 @@ public class Request implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
+    private long requestId;
     private String type;
     private Object data;
-
-    public Request(String type, Object data) {
+    
+    public Request(long requestId, String type, Object data) {
+        this.requestId = requestId;
         this.type = type;
         this.data = data;
+    }
+    
+    public Request(String type, Object data) {
+        this(0,type,data);
     }
 
     public String getType() {
@@ -29,4 +35,9 @@ public class Request implements Serializable {
     public Object getData() {
         return data;
     }
+
+    public long getRequestId() {
+        return requestId;
+    }
+    
 }

@@ -1,20 +1,15 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package ServerClasses;
+
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+
 import sharedClasses.Response;
 import sharedClasses.User;
 
-/**
- *
- * @author HP
- */
 public class UserServices {
+
     public Response register(User user) {
 
         String checkQuery =
@@ -26,11 +21,9 @@ public class UserServices {
                 + "(USERNAME, EMAIL, PASSWORD_HASH) "
                 + "VALUES (?, ?, ?)";
 
-        try (Connection con =
-                     DatabaseConnection.getConnection()) {
-            
-            try (PreparedStatement ps =
-                    con.prepareStatement(checkQuery)) {
+        try (Connection con = DatabaseConnection.getConnection()) {
+
+            try (PreparedStatement ps = con.prepareStatement(checkQuery)) {
 
                 ps.setString(1, user.getUsername());
                 ps.setString(2, user.getEmail());
@@ -41,20 +34,18 @@ public class UserServices {
 
                         if (rs.getString("USERNAME")
                                 .equalsIgnoreCase(user.getUsername())) {
-                            return new Response("USERNAME_EXISTS",null);
+                            return new Response("USERNAME_EXISTS", null);
                         }
 
                         if (rs.getString("EMAIL")
                                 .equalsIgnoreCase(user.getEmail())) {
-                            return new Response("EMAIL_EXISTS",null);
+                            return new Response("EMAIL_EXISTS", null);
                         }
                     }
                 }
             }
 
-            
-            try (PreparedStatement ps =
-                    con.prepareStatement(insertQuery)) {
+            try (PreparedStatement ps = con.prepareStatement(insertQuery)) {
 
                 ps.setString(1, user.getUsername());
                 ps.setString(2, user.getEmail());
@@ -62,24 +53,29 @@ public class UserServices {
 
                 ps.executeUpdate();
             }
-            try(PreparedStatement ps = con.prepareStatement("VALUES IDENTITY_VAL_LOCAL()")){
-                ResultSet res = ps.executeQuery();
-                if (res.next()) {
 
-                    int generatedId = res.getInt(1);
+            try (PreparedStatement ps =
+                    con.prepareStatement("VALUES IDENTITY_VAL_LOCAL()")) {
 
-                    // Create a safe User object without password
-                    User registeredUser = new User(
-                            generatedId,
-                            user.getUsername(),
-                            user.getEmail(),
-                            null
-                    );
+                try (ResultSet rs = ps.executeQuery()) {
 
-                    return new Response(
-                            "REGISTER_SUCCESS",
-                            registeredUser
-                    );
+                    if (rs.next()) {
+
+                        int generatedId = rs.getInt(1);
+
+                        User registeredUser = new User(
+                                generatedId,
+                                user.getUsername(),
+                                user.getEmail(),
+                                null,
+                                null
+                        );
+
+                        return new Response(
+                                "REGISTER_SUCCESS",
+                                registeredUser
+                        );
+                    }
                 }
             }
 
@@ -96,12 +92,14 @@ public class UserServices {
 
         return new Response("REGISTER_FAILED", null);
     }
-    
+
     public Response login(User user) {
 
         String query =
-            "SELECT USER_ID, USERNAME, EMAIL, PASSWORD_HASH "
-            + "FROM USERS WHERE EMAIL = ? AND PASSWORD_HASH = ?";
+                "SELECT USER_ID, USERNAME, EMAIL, "
+                + "PASSWORD_HASH, PROFILE_PICTURE "
+                + "FROM USERS "
+                + "WHERE EMAIL = ? AND PASSWORD_HASH = ?";
 
         try (Connection con = DatabaseConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(query)) {
@@ -117,10 +115,14 @@ public class UserServices {
                             rs.getInt("USER_ID"),
                             rs.getString("USERNAME"),
                             rs.getString("EMAIL"),
-                            null
+                            null,
+                            rs.getString("PROFILE_PICTURE")
                     );
 
-                    return new Response("LOGIN_SUCCESS", loggedInUser);
+                    return new Response(
+                            "LOGIN_SUCCESS",
+                            loggedInUser
+                    );
                 }
 
                 return new Response("INVALID_CREDENTIALS", null);

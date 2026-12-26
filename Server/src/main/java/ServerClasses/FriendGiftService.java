@@ -13,15 +13,17 @@ import sharedClasses.Product;
 import sharedClasses.Response;
 import sharedClasses.WishlistItem;
 
-/** Friend wishlists and contributions. Every query checks the friendship. */
+/**
+ * Friend wishlists and contributions. Every query checks the friendship.
+ */
 public class FriendGiftService {
 
     // One friend may give at most this share of an item's price, in total
     private static final BigDecimal MAX_SHARE = new BigDecimal("0.25");
 
     // Parameters: logged-in user id (twice)
-    private static final String FRIEND_ITEMS =
-            "SELECT I.ITEM_ID, I.STATUS, W.USER_ID AS OWNER_ID, P.PRODUCT_ID, P.NAME, "
+    private static final String FRIEND_ITEMS
+            = "SELECT I.ITEM_ID, I.STATUS, W.USER_ID AS OWNER_ID, P.PRODUCT_ID, P.NAME, "
             + "P.DESCRIPTION, P.PRICE, P.IMAGE_URL, P.CATEGORY_ID, C.NAME AS CATEGORY_NAME, "
             + "(SELECT COALESCE(SUM(K.AMOUNT), 0) FROM CONTRIBUTIONS K "
             + "WHERE K.ITEM_ID = I.ITEM_ID) AS COLLECTED "
@@ -102,13 +104,13 @@ public class FriendGiftService {
         try (Connection con = DatabaseConnection.getConnection()) {
             con.setAutoCommit(false);
             try {
-                String status = addContribution(con, userId, itemId, amount);
-                if ("SUCCESS".equals(status)) {
+                Response response = addContribution(con, userId, itemId, amount);
+                if ("SUCCESS".equals(response.getStatus())) {
                     con.commit();
                 } else {
                     con.rollback();
                 }
-                return new Response(status, null);
+                return response;
             } catch (SQLException ex) {
                 con.rollback();
                 throw ex;
@@ -119,15 +121,15 @@ public class FriendGiftService {
         }
     }
 
-    private static String addContribution(Connection con, int userId, int itemId,
+    private static Response addContribution(Connection con, int userId, int itemId,
             BigDecimal amount) throws SQLException {
         WishlistItem item = findItem(con, userId, itemId);
         if (item == null || "purchased".equals(item.getStatus())) {
-            return "GIFT_UNAVAILABLE";
+            return new Response("GIFT_UNAVAILABLE", null);
         }
         BigDecimal remaining = remaining(item);
         if (amount.compareTo(allowance(con, userId, item)) > 0) {
-            return "AMOUNT_TOO_HIGH";
+            return new Response("AMOUNT_TOO_HIGH", null);
         }
         try (PreparedStatement ps = con.prepareStatement(
                 "INSERT INTO CONTRIBUTIONS (ITEM_ID, BUYER_ID, AMOUNT, CONTRIBUTED_AT) "
@@ -145,7 +147,31 @@ public class FriendGiftService {
             }
         }
         GiftNotifications.send(con, userId, itemId, remaining.subtract(amount));
-        return "SUCCESS";
+        // Get the wishlist owner.
+        int ownerId;
+
+        try (PreparedStatement ps = con.prepareStatement(
+                "SELECT W.USER_ID FROM WISHLISTITEMS I "
+                + "JOIN WISHLISTS W ON W.WISHLIST_ID = I.WISHLIST_ID "
+                + "WHERE I.ITEM_ID = ?")) {
+
+            ps.setInt(1, itemId);
+
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) {
+                    throw new SQLException("Wishlist owner not found.");
+                }
+
+                ownerId = rs.getInt("USER_ID");
+            }
+        }
+
+        // Find or create the secret group and add its contributors.
+        ChatService chatService = new ChatService();
+
+        int chatId = chatService.getOrCreateGiftChat(con, itemId, ownerId);
+
+        return new Response("SUCCESS", chatId);
     }
 
     private static BigDecimal remaining(WishlistItem item) {
@@ -154,7 +180,10 @@ public class FriendGiftService {
                 .max(BigDecimal.ZERO);
     }
 
-    /** How much this user may still give: the smaller of their limit and what is left. */
+    /**
+     * How much this user may still give: the smaller of their limit and what is
+     * left.
+     */
     private static BigDecimal allowance(Connection con, int userId, WishlistItem item)
             throws SQLException {
         if ("purchased".equals(item.getStatus())) {
