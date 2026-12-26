@@ -24,15 +24,15 @@ public class FriendServices {
             return new Response("SEARCH_USERS_FAILED", null);
         }
 
-        username = username.trim();
+        username = username.trim().toLowerCase();
 
-        if (username.isEmpty()) {
+        if (username.isEmpty() || username.length() > 50) {
             return new Response("SEARCH_USERS_SUCCESS", users);
         }
 
         String query =
                 "SELECT U.USER_ID, U.USERNAME FROM USERS U "
-                + "WHERE U.USERNAME LIKE ? ESCAPE '!' "
+                + "WHERE LOWER(U.USERNAME) LIKE ? ESCAPE '!' "
                 + "AND U.USER_ID <> ? "
                 + "AND NOT EXISTS ("
                 + "SELECT 1 FROM FRIENDSHIPS F "
@@ -43,7 +43,11 @@ public class FriendServices {
                 + "WHERE R.STATUS = 'pending' "
                 + "AND ((R.SENDER_ID = ? AND R.RECEIVER_ID = U.USER_ID) "
                 + "OR (R.RECEIVER_ID = ? AND R.SENDER_ID = U.USER_ID))) "
-                + "ORDER BY U.USERNAME";
+                + "ORDER BY CASE "
+                + "WHEN LOWER(U.USERNAME) = ? THEN 1 "
+                + "WHEN LOWER(U.USERNAME) LIKE ? ESCAPE '!' THEN 2 "
+                + "WHEN LOWER(U.USERNAME) LIKE ? ESCAPE '!' THEN 3 "
+                + "ELSE 4 END, LOWER(U.USERNAME), U.USERNAME";
 
         try (Connection con = DatabaseConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(query)) {
@@ -51,12 +55,27 @@ public class FriendServices {
             String searchText = username.replace("!", "!!")
                     .replace("%", "!%").replace("_", "!_");
 
-            ps.setString(1, "%" + searchText + "%");
+            String pattern = "%" + searchText + "%";
+            if (username.length() >= 3) {
+                pattern = "%";
+                for (int i = 0; i < username.length(); i++) {
+                    char c = username.charAt(i);
+                    if (c == '!' || c == '%' || c == '_') {
+                        pattern += "!";
+                    }
+                    pattern += c + "%";
+                }
+            }
+
+            ps.setString(1, pattern);
             ps.setInt(2, loggedInUserId);
             ps.setInt(3, loggedInUserId);
             ps.setInt(4, loggedInUserId);
             ps.setInt(5, loggedInUserId);
             ps.setInt(6, loggedInUserId);
+            ps.setString(7, username);
+            ps.setString(8, searchText + "%");
+            ps.setString(9, "%" + searchText + "%");
 
             try (ResultSet rs = ps.executeQuery()) {
 
