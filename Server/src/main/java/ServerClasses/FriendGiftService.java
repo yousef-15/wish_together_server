@@ -237,6 +237,7 @@ public class FriendGiftService {
                 rs.getString("DESCRIPTION"), rs.getDouble("PRICE"),
                 rs.getString("IMAGE_URL"), rs.getInt("CATEGORY_ID"),
                 rs.getString("CATEGORY_NAME"));
+        product.setImageData(ImageStorage.load(product.getImagePath()));
         // targetPrice holds the amount collected so far, as in WishlistService
         return new WishlistItem(rs.getInt("ITEM_ID"), product,
                 rs.getString("STATUS"), rs.getDouble("COLLECTED"));
