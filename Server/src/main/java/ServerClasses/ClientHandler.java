@@ -282,7 +282,11 @@ public class ClientHandler implements Runnable {
                             ));
                         } catch (SQLException ex) {
                             ex.printStackTrace();
-                            out.writeObject(new Response("DATABASE_ERROR", null));
+                            sendObject(new Response(
+                                    request.getRequestId(),
+                                    "DATABASE_ERROR",
+                                    null
+                            ));
                         }
                         out.flush();
                         break;
@@ -314,7 +318,11 @@ public class ClientHandler implements Runnable {
                     case "RemoveFromWishlist":
 
                         if (!(request.getData() instanceof Integer)) {
-                            out.writeObject(new Response("INVALID_REQUEST", null));
+                            sendObject(new Response(
+                                    request.getRequestId(),
+                                    "INVALID_REQUEST",
+                                    null
+                            ));
                             out.flush();
                             break;
                         }
@@ -329,7 +337,11 @@ public class ClientHandler implements Runnable {
                             ));
                         } catch (SQLException ex) {
                             ex.printStackTrace();
-                            out.writeObject(new Response("DATABASE_ERROR", null));
+                            sendObject(new Response(
+                                    request.getRequestId(),
+                                    "DATABASE_ERROR",
+                                    null
+                            ));
                         }
                         out.flush();
                         break;

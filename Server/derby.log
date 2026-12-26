@@ -1,0 +1,13 @@
+----------------------------------------------------------------
+Sat Dec 26 20:43:11 EET 2026:
+Booting Derby version The Apache Software Foundation - Apache Derby - 10.16.1.1 - (1901046): instance a816c00e-01a2-b3a9-f9fb-000000a24170 
+on database directory C:\Users\HP\OneDrive\Documents\NetBeansProjects\Java_Project\wish_together_server\Server\wishTogether with class loader jdk.internal.loader.ClassLoaders$AppClassLoader@6acbcfc0 
+Loaded from file:/C:/Users/HP/.m2/repository/org/apache/derby/derby/10.16.1.1/derby-10.16.1.1.jar
+java.vendor=Azul Systems, Inc.
+java.runtime.version=27.0.1.1+4
+user.dir=C:\Users\HP\OneDrive\Documents\NetBeansProjects\Java_Project\wish_together_server\Server
+os.name=Windows 10
+os.arch=amd64
+os.version=10.0
+derby.system.home=null
+Database Class Loader started - derby.database.classpath=''

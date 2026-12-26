@@ -7,17 +7,15 @@ package ServerClasses;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
-import org.apache.derby.jdbc.ClientDriver;
 
 /**
  *
  * @author HP
  */
 public class DatabaseConnection {
-    private static final String URL = "jdbc:derby://localhost:1527/wishTogether";
+    private static final String URL = "jdbc:derby:wishTogether;create=true";
     
     public static Connection getConnection() throws SQLException {
-        DriverManager.registerDriver(new ClientDriver());
         return DriverManager.getConnection(URL,"root","root");
     }
 }
