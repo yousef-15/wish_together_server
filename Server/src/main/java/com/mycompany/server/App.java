@@ -36,7 +36,7 @@ public class App extends Application {
 
     static FXMLLoader loader(String fxml) {
         URL url = App.class.getResource(
-                "/com/mycompany/server/FXML/" + fxml + ".fxml"
+                "/com/mycompany/server/fxml/" + fxml + ".fxml"
         );
 
         if (url == null) {

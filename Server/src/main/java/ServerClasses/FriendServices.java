@@ -6,6 +6,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import sharedClasses.FriendUser;
 import sharedClasses.Response;
 
@@ -30,8 +31,8 @@ public class FriendServices {
             return new Response("SEARCH_USERS_SUCCESS", users);
         }
 
-        String query =
-                "SELECT U.USER_ID, U.USERNAME FROM USERS U "
+        String query
+                = "SELECT U.USER_ID, U.USERNAME FROM USERS U "
                 + "WHERE LOWER(U.USERNAME) LIKE ? ESCAPE '!' "
                 + "AND U.USER_ID <> ? "
                 + "AND NOT EXISTS ("
@@ -49,8 +50,7 @@ public class FriendServices {
                 + "WHEN LOWER(U.USERNAME) LIKE ? ESCAPE '!' THEN 3 "
                 + "ELSE 4 END, LOWER(U.USERNAME), U.USERNAME";
 
-        try (Connection con = DatabaseConnection.getConnection();
-             PreparedStatement ps = con.prepareStatement(query)) {
+        try (Connection con = DatabaseConnection.getConnection(); PreparedStatement ps = con.prepareStatement(query)) {
 
             String searchText = username.replace("!", "!!")
                     .replace("%", "!%").replace("_", "!_");
@@ -99,23 +99,23 @@ public class FriendServices {
             return new Response("INVALID_FRIEND_REQUEST", null);
         }
 
-        String userQuery =
-                "SELECT 1 FROM USERS S, USERS R "
+        String userQuery
+                = "SELECT 1 FROM USERS S, USERS R "
                 + "WHERE S.USER_ID = ? AND R.USER_ID = ?";
 
-        String friendQuery =
-                "SELECT 1 FROM FRIENDSHIPS "
+        String friendQuery
+                = "SELECT 1 FROM FRIENDSHIPS "
                 + "WHERE (USER1_ID = ? AND USER2_ID = ?) "
                 + "OR (USER1_ID = ? AND USER2_ID = ?)";
 
-        String requestQuery =
-                "SELECT REQUEST_ID, SENDER_ID FROM FRIENDREQUESTS "
+        String requestQuery
+                = "SELECT REQUEST_ID, SENDER_ID FROM FRIENDREQUESTS "
                 + "WHERE STATUS = 'pending' "
                 + "AND ((SENDER_ID = ? AND RECEIVER_ID = ?) "
                 + "OR (SENDER_ID = ? AND RECEIVER_ID = ?))";
 
-        String insertQuery =
-                "INSERT INTO FRIENDREQUESTS (SENDER_ID, RECEIVER_ID) "
+        String insertQuery
+                = "INSERT INTO FRIENDREQUESTS (SENDER_ID, RECEIVER_ID) "
                 + "VALUES (?, ?)";
 
         try (Connection con = DatabaseConnection.getConnection()) {
@@ -184,16 +184,15 @@ public class FriendServices {
             return new Response("INVALID_USER", null);
         }
 
-        String query =
-                "SELECT U.USER_ID, U.USERNAME FROM USERS U "
+        String query
+                = "SELECT U.USER_ID, U.USERNAME FROM USERS U "
                 + "JOIN FRIENDSHIPS F ON (F.USER1_ID = U.USER_ID AND F.USER2_ID = ?) "
                 + "OR (F.USER2_ID = U.USER_ID AND F.USER1_ID = ?) "
                 + "ORDER BY U.USERNAME";
 
         ArrayList<FriendUser> friends = new ArrayList<>();
 
-        try (Connection con = DatabaseConnection.getConnection();
-             PreparedStatement ps = con.prepareStatement(query)) {
+        try (Connection con = DatabaseConnection.getConnection(); PreparedStatement ps = con.prepareStatement(query)) {
 
             ps.setInt(1, loggedInUserId);
             ps.setInt(2, loggedInUserId);
@@ -225,8 +224,8 @@ public class FriendServices {
             return new Response("INVALID_USER", null);
         }
 
-        String query =
-                "SELECT R.REQUEST_ID, U.USER_ID, U.USERNAME, R.CREATED_AT "
+        String query
+                = "SELECT R.REQUEST_ID, U.USER_ID, U.USERNAME, R.CREATED_AT "
                 + "FROM FRIENDREQUESTS R JOIN USERS U ON ";
 
         if (received) {
@@ -239,8 +238,7 @@ public class FriendServices {
 
         ArrayList<HashMap<String, Object>> requests = new ArrayList<>();
 
-        try (Connection con = DatabaseConnection.getConnection();
-             PreparedStatement ps = con.prepareStatement(query)) {
+        try (Connection con = DatabaseConnection.getConnection(); PreparedStatement ps = con.prepareStatement(query)) {
 
             ps.setInt(1, loggedInUserId);
 
@@ -282,8 +280,8 @@ public class FriendServices {
             return new Response("INVALID_FRIEND_REQUEST", null);
         }
 
-        String query =
-                "SELECT SENDER_ID, RECEIVER_ID FROM FRIENDREQUESTS "
+        String query
+                = "SELECT SENDER_ID, RECEIVER_ID FROM FRIENDREQUESTS "
                 + "WHERE REQUEST_ID = ? AND STATUS = 'pending'";
 
         try (Connection con = DatabaseConnection.getConnection()) {
@@ -356,13 +354,13 @@ public class FriendServices {
     private boolean acceptRequest(Connection con, int requestId,
             int senderId, int receiverId) throws SQLException {
 
-        String updateQuery =
-                "UPDATE FRIENDREQUESTS SET STATUS = 'accepted', "
+        String updateQuery
+                = "UPDATE FRIENDREQUESTS SET STATUS = 'accepted', "
                 + "RESPONDED_AT = CURRENT_TIMESTAMP WHERE REQUEST_ID = ? "
                 + "AND SENDER_ID = ? AND RECEIVER_ID = ? AND STATUS = 'pending'";
 
-        String insertQuery =
-                "INSERT INTO FRIENDSHIPS (USER1_ID, USER2_ID) VALUES (?, ?)";
+        String insertQuery
+                = "INSERT INTO FRIENDSHIPS (USER1_ID, USER2_ID) VALUES (?, ?)";
 
         con.setAutoCommit(false);
 
@@ -404,22 +402,95 @@ public class FriendServices {
             return new Response("INVALID_FRIEND", null);
         }
 
-        String query =
-                "DELETE FROM FRIENDSHIPS WHERE (USER1_ID = ? AND USER2_ID = ?) "
+        String findChat
+                = "SELECT C.CHAT_ID "
+                + "FROM CHATROOMS C "
+                + "JOIN CHATPARTICIPANTS CP1 ON C.CHAT_ID = CP1.CHAT_ID "
+                + "JOIN CHATPARTICIPANTS CP2 ON C.CHAT_ID = CP2.CHAT_ID "
+                + "WHERE C.TYPE = 'private' "
+                + "AND CP1.USER_ID = ? "
+                + "AND CP2.USER_ID = ?";
+
+        String deleteMessages
+                = "DELETE FROM CHAtMESSAGES WHERE CHAT_ID = ?";
+
+        String deleteParticipants
+                = "DELETE FROM CHATPARTICIPANTS WHERE CHAT_ID = ?";
+
+        String deleteChatroom
+                = "DELETE FROM CHATROOMS WHERE CHAT_ID = ?";
+
+        String query
+                = "DELETE FROM FRIENDSHIPS WHERE (USER1_ID = ? AND USER2_ID = ?) "
                 + "OR (USER1_ID = ? AND USER2_ID = ?)";
 
-        try (Connection con = DatabaseConnection.getConnection();
-             PreparedStatement ps = con.prepareStatement(query)) {
+        try (Connection con = DatabaseConnection.getConnection()) {
 
-            ps.setInt(1, loggedInUserId);
-            ps.setInt(2, friendId);
-            ps.setInt(3, friendId);
-            ps.setInt(4, loggedInUserId);
+            con.setAutoCommit(false);
 
-            if (ps.executeUpdate() == 0) {
-                return new Response("NOT_FRIENDS", null);
+            try {
+
+                List<Integer> chatIds = new ArrayList<>();
+
+                // Find their private conversations.
+                try (PreparedStatement ps = con.prepareStatement(findChat)) {
+
+                    ps.setInt(1, loggedInUserId);
+                    ps.setInt(2, friendId);
+
+                    try (ResultSet rs = ps.executeQuery()) {
+
+                        while (rs.next()) {
+                            chatIds.add(rs.getInt("CHAT_ID"));
+                        }
+                    }
+                }
+
+                // Delete their private conversations.
+                for (int chatId : chatIds) {
+
+                    // Delete messages first.
+                    try (PreparedStatement ps = con.prepareStatement(deleteMessages)) {
+                        ps.setInt(1, chatId);
+                        ps.executeUpdate();
+                    }
+
+                    // Delete participants.
+                    try (PreparedStatement ps = con.prepareStatement(deleteParticipants)) {
+                        ps.setInt(1, chatId);
+                        ps.executeUpdate();
+                    }
+
+                    // Delete the chatroom.
+                    try (PreparedStatement ps = con.prepareStatement(deleteChatroom)) {
+                        ps.setInt(1, chatId);
+                        ps.executeUpdate();
+                    }
+                }
+
+                // Finally, delete the friendship.
+                try (PreparedStatement ps = con.prepareStatement(query)) {
+
+                    ps.setInt(1, loggedInUserId);
+                    ps.setInt(2, friendId);
+                    ps.setInt(3, friendId);
+                    ps.setInt(4, loggedInUserId);
+
+                    if (ps.executeUpdate() == 0) {
+                        con.rollback();
+                        return new Response("NOT_FRIENDS", null);
+                    }
+                }
+
+                con.commit();
+
+                return new Response("FRIEND_REMOVED", friendId);
+
+            } catch (SQLException ex) {
+                con.rollback();
+                throw ex;
             }
-            return new Response("FRIEND_REMOVED", friendId);
+
         } catch (SQLException ex) {
             ex.printStackTrace();
             return new Response("REMOVE_FRIEND_FAILED", null);
@@ -429,8 +500,8 @@ public class FriendServices {
     private void saveNotification(Connection con, int actorId, int userId, String type) {
 
         String userQuery = "SELECT USERNAME FROM USERS WHERE USER_ID = ?";
-        String insertQuery =
-                "INSERT INTO NOTIFICATIONS (USER_ID, ACTOR_ID, TYPE, CONTENT) "
+        String insertQuery
+                = "INSERT INTO NOTIFICATIONS (USER_ID, ACTOR_ID, TYPE, CONTENT) "
                 + "VALUES (?, ?, ?, ?)";
 
         try (PreparedStatement ps = con.prepareStatement(userQuery)) {
@@ -464,8 +535,8 @@ public class FriendServices {
 
     private void deleteRequestNotification(Connection con, int senderId, int receiverId) {
 
-        String query =
-                "DELETE FROM NOTIFICATIONS WHERE USER_ID = ? "
+        String query
+                = "DELETE FROM NOTIFICATIONS WHERE USER_ID = ? "
                 + "AND ACTOR_ID = ? AND TYPE = 'friend_request'";
 
         try (PreparedStatement ps = con.prepareStatement(query)) {
@@ -483,8 +554,8 @@ public class FriendServices {
             return new Response("INVALID_USER", null);
         }
 
-        String query =
-                "SELECT NOTIFICATION_ID, ACTOR_ID, TYPE, CONTENT, IS_READ, CREATED_AT, ITEM_ID "
+        String query
+                = "SELECT NOTIFICATION_ID, ACTOR_ID, TYPE, CONTENT, IS_READ, CREATED_AT, ITEM_ID "
                 + "FROM NOTIFICATIONS WHERE USER_ID = ? "
                 + "AND TYPE IN ('friend_request', 'friend_request_accepted', "
                 + "'contribution_received', 'contribution_update', 'gift_completed') "
@@ -492,8 +563,7 @@ public class FriendServices {
 
         ArrayList<HashMap<String, Object>> notifications = new ArrayList<>();
 
-        try (Connection con = DatabaseConnection.getConnection();
-             PreparedStatement ps = con.prepareStatement(query)) {
+        try (Connection con = DatabaseConnection.getConnection(); PreparedStatement ps = con.prepareStatement(query)) {
 
             ps.setInt(1, loggedInUserId);
 
@@ -519,8 +589,8 @@ public class FriendServices {
 
     private int countUnread(Connection con, int loggedInUserId) throws SQLException {
 
-        String query =
-                "SELECT COUNT(*) FROM NOTIFICATIONS WHERE USER_ID = ? AND IS_READ = 0 "
+        String query
+                = "SELECT COUNT(*) FROM NOTIFICATIONS WHERE USER_ID = ? AND IS_READ = 0 "
                 + "AND TYPE IN ('friend_request', 'friend_request_accepted', "
                 + "'contribution_received', 'contribution_update', 'gift_completed')";
 
@@ -553,13 +623,12 @@ public class FriendServices {
             return new Response("INVALID_USER", null);
         }
 
-        String query =
-                "UPDATE NOTIFICATIONS SET IS_READ = 1 WHERE USER_ID = ? AND IS_READ = 0 "
+        String query
+                = "UPDATE NOTIFICATIONS SET IS_READ = 1 WHERE USER_ID = ? AND IS_READ = 0 "
                 + "AND TYPE IN ('friend_request', 'friend_request_accepted', "
                 + "'contribution_received', 'contribution_update', 'gift_completed')";
 
-        try (Connection con = DatabaseConnection.getConnection();
-             PreparedStatement ps = con.prepareStatement(query)) {
+        try (Connection con = DatabaseConnection.getConnection(); PreparedStatement ps = con.prepareStatement(query)) {
             ps.setInt(1, loggedInUserId);
             ps.executeUpdate();
             return new Response("FRIEND_NOTIFICATIONS_READ", countUnread(con, loggedInUserId));
@@ -575,12 +644,12 @@ public class FriendServices {
             return new Response("NOTIFICATION_UNAVAILABLE", null);
         }
 
-        String query =
-                "SELECT TYPE FROM NOTIFICATIONS WHERE NOTIFICATION_ID = ? AND USER_ID = ? "
+        String query
+                = "SELECT TYPE FROM NOTIFICATIONS WHERE NOTIFICATION_ID = ? AND USER_ID = ? "
                 + "AND TYPE IN ('friend_request', 'friend_request_accepted')";
 
-        String deleteQuery =
-                "DELETE FROM NOTIFICATIONS WHERE NOTIFICATION_ID = ? AND USER_ID = ? AND TYPE = ?";
+        String deleteQuery
+                = "DELETE FROM NOTIFICATIONS WHERE NOTIFICATION_ID = ? AND USER_ID = ? AND TYPE = ?";
 
         try (Connection con = DatabaseConnection.getConnection()) {
             String type;
