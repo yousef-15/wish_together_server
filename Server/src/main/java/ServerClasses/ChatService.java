@@ -379,10 +379,13 @@ public class ChatService {
         ArrayList<HashMap<String, Object>> giftChats = new ArrayList<>();
 
         String query
-                = "SELECT C.CHAT_ID, C.ITEM_ID, P.NAME, P.IMAGE_URL "
+                = "SELECT C.CHAT_ID, C.ITEM_ID, P.NAME, P.IMAGE_URL, "
+                + "U.USERNAME AS OWNER_NAME "
                 + "FROM CHATROOMS C "
                 + "JOIN CHATPARTICIPANTS CP ON C.CHAT_ID = CP.CHAT_ID "
                 + "JOIN WISHLISTITEMS WI ON C.ITEM_ID = WI.ITEM_ID "
+                + "JOIN WISHLISTS W ON WI.WISHLIST_ID = W.WISHLIST_ID "
+                + "JOIN USERS U ON W.USER_ID = U.USER_ID "
                 + "JOIN PRODUCTS P ON WI.PRODUCT_ID = P.PRODUCT_ID "
                 + "WHERE C.TYPE = 'gift_coordination' "
                 + "AND C.IS_ACTIVE = 1 "
@@ -402,6 +405,7 @@ public class ChatService {
                     chat.put("itemId", rs.getInt("ITEM_ID"));
                     chat.put("productName", rs.getString("NAME"));
                     chat.put("imagePath", rs.getString("IMAGE_URL"));
+                    chat.put("ownerName", rs.getString("OWNER_NAME"));
 
                     giftChats.add(chat);
                 }
